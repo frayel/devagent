@@ -2,6 +2,7 @@
 id: 203
 titulo: A aba Só Sinais começa pelas ações em vários radares
 status: ready
+revisada: 2026-11-28
 esforco: P
 gaveta: experiência
 aceite: tests/test_aceite_203.py
@@ -18,7 +19,7 @@ A spec 155 deixou a aba de fora de propósito ("A aba Só Sinais não muda nesta
 ## Comportamento esperado
 1. **Ao entrar em Só Sinais** (clique no botão `data-aba="sinais"` ou `/?aba=sinais`, que hoje simula o clique), o card **"Em vários radares"** passa a ser o **primeiro painel da grade**: fica imediatamente antes do painel do Ibovespa (`.painel-ibovespa`), abaixo da manchete, dos destaques e da barra de abas, que não mudam de lugar.
 2. **A mudança é na ordem do documento, não só visual.** O `app/static/ui.js` move o nó `section.painel-confluencia` para antes de `.painel-ibovespa` (por exemplo, `ibovespa.before(confluencia)`). Não usar a propriedade CSS `order`: ela mudaria só o desenho, a ordem de foco do teclado e do leitor de tela continuaria a antiga (WCAG 1.3.2 e 2.4.3), e todos os itens da grade têm `order: 0`, inclusive a manchete e as abas, que subiriam junto.
-3. **Ao sair de Só Sinais** (clique em qualquer outra aba), o card volta exatamente ao lugar de origem: entre a Anomalia de Peso e a seção "Sem alertas", como no HTML servido. Guardar a posição original ao carregar a página (um marcador, como um `document.createComment('confluencia')` inserido no lugar dele, ou a referência ao irmão seguinte) e reinserir o card ali. Na aba Alertas Intraday ele continua o primeiro card da aba, como hoje.
+3. **Ao sair de Só Sinais** (clique em qualquer outra aba), o card volta exatamente ao lugar de origem: entre a Anomalia de Peso e a seção "Sem alertas", como no HTML servido. Guardar a posição original ao carregar a página (um marcador, como um `document.createComment('confluencia')` inserido no lugar dele, ou a referência ao irmão seguinte) e reinserir o card ali. Na aba Alertas Intraday ele continua o primeiro card da aba, como hoje. A lista `todosPaineis` do `ui.js` é um `NodeList` estático (`querySelectorAll`): mover o nó não a altera, e o card segue escondido ou visível pelas mesmas regras de classe nas outras abas.
 4. **Sem card, nada muda.** O card só é renderizado quando há ação em 2 ou mais radares (`{% if confluencia and confluencia.acoes %}`). Sem ele, Só Sinais fica como hoje e o script não gera erro no console.
 5. O conteúdo do card não muda: título, lista, "de R radares lidos agora", memória da confluência (spec 186), ⓘ e rodapé seguem como estão. O CSS de Só Sinais não esconde nada dele (é `visao-micro` e usa `ul`, não `table`); isso não muda.
 6. Pregão passado (`?data=`): mesmo comportamento, porque o card e o script são os mesmos.
