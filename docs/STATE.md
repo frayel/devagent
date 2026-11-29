@@ -20,6 +20,8 @@ Problemas da página de saúde cuja causa está fora do repositório. Cada um tr
 A demora de cerca de 1,2 s para abrir conexão com o Postgres (issue #913) foi aceita pelo dono do produto em 16/11: o `/sistema` só a mostra no detalhe do item *Banco de dados*, sem Atenção.
 
 ## Implementado
+- [Experiência] Spec 203 - A aba Só Sinais começa pelas ações em vários radares:
+  - `app/static/ui.js`: ao carregar, um comentário `<!--confluencia-->` marca o lugar de `section.painel-confluencia`; o clique em Só Sinais move o nó para antes de `section.painel-ibovespa` (`ibovespa.before(confluencia)`) e qualquer outra aba o devolve ao marcador. Sem o card (ou sem o Ibovespa), nada muda. HTML servido e `/api/snapshot` iguais. Aceite em `tests/test_aceite_203.py` (Chromium headless).
 - [Capacidade nova] Spec 202 - A fila de opiniões diz há quanto tempo a mais antiga espera:
   - `app/consultor/armazenamento.py`: `fila_pendente_desde()`; `app/consultor/diagnostico.py`: `idade_da_fila(agora)`. `pagina_consultor` e `api_consultor` a chamam só no pregão de hoje; o JSON publica `fontes_opiniao.fila_idade`, e `consultor.html` acrescenta a idade (e o aviso de descarte com 48 h ou mais) aos ramos `aguardando` e `fila`. Aceite em `tests/test_aceite_202.py`.
 - [Saúde técnica] Spec 201 - A manchete montada num lugar só:

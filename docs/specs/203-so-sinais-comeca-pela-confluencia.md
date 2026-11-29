@@ -1,7 +1,7 @@
 ---
 id: 203
 titulo: A aba Só Sinais começa pelas ações em vários radares
-status: ready
+status: done
 revisada: 2026-11-28
 esforco: P
 gaveta: experiência
