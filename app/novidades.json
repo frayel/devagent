@@ -1,5 +1,12 @@
 [
   {
+    "data": "2026-11-29",
+    "tipo": "melhoria",
+    "texto": "Ao abrir a aba Só Sinais, o card Em vários radares vem primeiro, acima do Ibovespa: as ações que mais de um radar aponta agora ficam à vista sem rolar a página. Nas outras abas, nada muda.",
+    "onde": {"aba": "sinais", "aba_nome": "Só Sinais", "painel": "Em vários radares"},
+    "spec": "203"
+  },
+  {
     "data": "2026-11-28",
     "tipo": "novidade",
     "texto": "Quando ainda não há opiniões de analistas, o Consultor diz há quanto tempo a matéria mais antiga espera na fila e avisa quando ela está perto de sair sem ser lida (mais de 3 dias).",

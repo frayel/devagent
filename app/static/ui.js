@@ -52,6 +52,20 @@ document.addEventListener('DOMContentLoaded', () => {
     const abas = document.querySelectorAll('.aba-btn');
     const todosPaineis = document.querySelectorAll('.painel');
 
+    // Spec 203: em Só Sinais o card "Em vários radares" sobe para antes do
+    // Ibovespa. Move o nó (não a propriedade CSS `order`) para o foco do teclado
+    // e o leitor de tela seguirem a ordem desenhada; um comentário guarda o lugar
+    // de origem, e as outras abas o devolvem para lá.
+    const confluencia = document.querySelector('section.painel-confluencia');
+    const ibovespa = document.querySelector('section.painel-ibovespa');
+    const origemConfluencia = (confluencia && ibovespa) ? document.createComment('confluencia') : null;
+    if (origemConfluencia) confluencia.before(origemConfluencia);
+    const posicionarConfluencia = (emSinais) => {
+        if (!origemConfluencia) return;
+        if (emSinais) ibovespa.before(confluencia);
+        else origemConfluencia.after(confluencia);
+    };
+
     abas.forEach(aba => {
         aba.addEventListener('click', () => {
             const categoria = aba.getAttribute('data-aba');
@@ -61,6 +75,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (categoria) lembrarAba(categoria);
 
             document.body.classList.remove('modo-so-sinais');
+            posicionarConfluencia(categoria === 'sinais');
 
             if (categoria === 'sinais') {
                 document.body.classList.add('modo-so-sinais');
