@@ -6,6 +6,7 @@ esforco: P
 gaveta: capacidade nova
 aceite: tests/test_aceite_205.py
 origem: A fila de opiniões tem idade
+revisada: 2026-11-29
 ---
 
 ## Problema
@@ -27,7 +28,7 @@ Medida de tamanho: muda `app/services/sistema.py` (uma função nova e um parâm
    ```
 
    Nome do item: `Fila de opiniões`. Regras, nesta ordem:
-   - `gemini_configurado` falso: nível `INATIVO`, resumo `sem GEMINI_API_KEY`, detalhe `{pendentes} matéria(s) na fila sem extração.` (com o plural da regra abaixo).
+   - `gemini_configurado` falso: nível `INATIVO`, resumo `sem GEMINI_API_KEY`, detalhe `{N} na fila sem extração.` (com o `{N}` da regra abaixo; 0 pendentes dá `0 matérias na fila sem extração.`).
    - `pendentes == 0`: `OK`, resumo `fila vazia`, detalhe `A extração esvaziou a fila.`
    - `pendentes > 0` e `desde` ausente ou ilegível (`_dt(desde) is None`): `OK`, resumo `{N} na fila · idade desconhecida`.
    - `pendentes > 0` e idade `agora − desde` menor que 24 h: `OK`, resumo `{N} na fila · a mais antiga espera {ha_quanto(desde, agora)}`, detalhe `A extração tira até 10 matérias por volta do laço das opiniões.`
@@ -85,7 +86,7 @@ Com `gemini_configurado = False` e 7 pendentes: `INATIVO`, resumo `sem GEMINI_AP
 
 ## Invariantes de produção
 - `GET /api/sistema` (com a senha) responde 200; quando o banco responde, o grupo `Coleta` tem um item `Fila de opiniões`.
-- O item está em `atencao` se e só se `GET /api/consultor` traz `fontes_opiniao.fila_idade.horas >= 24` (as duas leituras são do mesmo banco; uma rodada de extração entre as duas pode desfazer a igualdade por alguns minutos) e a `GEMINI_API_KEY` está configurada.
+- O item está em `atencao` se e só se `GET /api/consultor` traz `fontes_opiniao.fila_idade.horas >= 24` (as duas leituras são do mesmo banco; uma rodada de extração entre as duas pode desfazer a igualdade por alguns minutos, e `fila_idade.horas` é arredondado a uma casa por `idade_da_fila` em `app/consultor/diagnostico.py`, então com a idade entre 23,95 h e 24 h o JSON mostra `24.0` e o item ainda está em `ok`) e a `GEMINI_API_KEY` está configurada.
 - O item nunca está em `problema`.
 
 ## Fora do escopo
