@@ -2,6 +2,13 @@
   {
     "data": "2026-11-29",
     "tipo": "melhoria",
+    "texto": "O Consultor mostra até quando vale a carteira do Ibovespa que ele usa e avisa, com selo e faixa, quando ela venceu sem ser trocada pela nova.",
+    "onde": {"pagina": "/consultor", "pagina_nome": "Consultor", "painel": "Informações"},
+    "spec": "204"
+  },
+  {
+    "data": "2026-11-29",
+    "tipo": "melhoria",
     "texto": "Ao abrir a aba Só Sinais, o card Em vários radares vem primeiro, acima do Ibovespa: as ações que mais de um radar aponta agora ficam à vista sem rolar a página. Nas outras abas, nada muda.",
     "onde": {"aba": "sinais", "aba_nome": "Só Sinais", "painel": "Em vários radares"},
     "spec": "203"

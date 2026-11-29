@@ -1,4 +1,6 @@
-from datetime import date
+from datetime import date, datetime, timedelta, timezone
+
+from app.calendario import BRT, e_pregao
 
 # Carteira Teórica do Ibovespa vigente
 # Fonte: https://www.b3.com.br/pt_br/market-data-e-indices/indices/indices-amplo/indice-ibovespa-ibovespa-composicao-da-carteira.htm
@@ -94,5 +96,16 @@ MAPA_NOMES_TICKERS = {
 }
 
 
-def composicao_esta_desatualizada() -> bool:
-    return date.today() > COMPOSICAO_VIGENTE_ATE
+def inicio_proxima_vigencia() -> date:
+    """Primeiro pregão depois de COMPOSICAO_VIGENTE_ATE: quando a carteira nova entra em uso."""
+    dia = COMPOSICAO_VIGENTE_ATE + timedelta(days=1)
+    while not e_pregao(dia):
+        dia += timedelta(days=1)
+    return dia
+
+
+def composicao_esta_desatualizada(hoje: date | None = None) -> bool:
+    """Verdadeiro a partir do primeiro pregão da vigência seguinte (dia em BRT, spec 204)."""
+    if hoje is None:
+        hoje = datetime.now(timezone.utc).astimezone(BRT).date()
+    return hoje >= inicio_proxima_vigencia()
