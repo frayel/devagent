@@ -1,7 +1,7 @@
 ---
 id: 204
 titulo: O selo da composição do Ibovespa diz quando a carteira venceu
-status: ready
+status: done
 revisada: 2026-11-29
 esforco: P
 gaveta: experiência

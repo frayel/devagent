@@ -20,6 +20,8 @@ Problemas da página de saúde cuja causa está fora do repositório. Cada um tr
 A demora de cerca de 1,2 s para abrir conexão com o Postgres (issue #913) foi aceita pelo dono do produto em 16/11: o `/sistema` só a mostra no detalhe do item *Banco de dados*, sem Atenção.
 
 ## Implementado
+- [Experiência] Spec 204 - O selo da composição do Ibovespa diz quando a carteira venceu:
+  - `app/consultor/universo.py`: `inicio_proxima_vigencia()` (primeiro pregão depois de `COMPOSICAO_VIGENTE_ATE`) e `composicao_esta_desatualizada(hoje)` com a data em BRT. `construir_informacoes_de(dados, agora=None)` publica `composicao_vigente_ate`, `estado_composicao` e `frase_composicao`; `consultor.html` mostra "Vigente até:", o selo calculado e a faixa `#alerta-composicao-defasada`. Aceite em `tests/test_aceite_204.py`.
 - [Experiência] Spec 203 - A aba Só Sinais começa pelas ações em vários radares:
   - `app/static/ui.js`: ao carregar, um comentário `<!--confluencia-->` marca o lugar de `section.painel-confluencia`; o clique em Só Sinais move o nó para antes de `section.painel-ibovespa` (`ibovespa.before(confluencia)`) e qualquer outra aba o devolve ao marcador. Sem o card (ou sem o Ibovespa), nada muda. HTML servido e `/api/snapshot` iguais. Aceite em `tests/test_aceite_203.py` (Chromium headless).
 - [Capacidade nova] Spec 202 - A fila de opiniões diz há quanto tempo a mais antiga espera:

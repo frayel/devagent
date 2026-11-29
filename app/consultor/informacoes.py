@@ -17,8 +17,10 @@ def parse_iso(dt_str):
         return None
 
 
-def construir_informacoes_de(dados):
-    agora = datetime.now(timezone.utc).astimezone(BRT)
+def construir_informacoes_de(dados, agora: datetime | None = None):
+    if agora is None:
+        agora = datetime.now(timezone.utc)
+    agora = agora.astimezone(BRT)
     sinais_pregao_ts = dados.get("sinais_pregao") if isinstance(dados, dict) else None
 
     sinais_pregao_str = ""
@@ -59,9 +61,22 @@ def construir_informacoes_de(dados):
         if max_dt:
             opinioes_materia_recente_str = max_dt.strftime("%d/%m/%Y %H:%M")
 
-    from app.consultor.universo import CARTEIRA_CONFERIDA_EM
+    from app.consultor.universo import (
+        CARTEIRA_CONFERIDA_EM,
+        COMPOSICAO_VIGENTE_ATE,
+        composicao_esta_desatualizada,
+    )
 
     composicao_conferida_em_str = CARTEIRA_CONFERIDA_EM.strftime("%d/%m/%Y")
+    composicao_vigente_ate_str = COMPOSICAO_VIGENTE_ATE.strftime("%d/%m/%Y")
+    estado_composicao = "Atualizado"
+    frase_composicao = ""
+    if composicao_esta_desatualizada(agora.date()):
+        estado_composicao = "Defasado"
+        frase_composicao = (
+            f"A carteira do Ibovespa usada pelo Consultor valia até {composicao_vigente_ate_str}; "
+            "a carteira da vigência atual ainda não foi conferida."
+        )
 
     # Avaliacao estado sinais
     estado_sinais = "Atualizado"
@@ -113,4 +128,7 @@ def construir_informacoes_de(dados):
         "estado_opinioes": estado_opinioes,
         "frase_sinais": frase_sinais,
         "frase_opinioes": frase_opinioes,
+        "composicao_vigente_ate": composicao_vigente_ate_str,
+        "estado_composicao": estado_composicao,
+        "frase_composicao": frase_composicao,
     }

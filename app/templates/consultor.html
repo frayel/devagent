@@ -33,6 +33,12 @@
             {{ informacoes_de.frase_opinioes }}
         </div>
         {% endif %}
+        {% set estado_composicao = informacoes_de.estado_composicao | default('Atualizado') %}
+        {% if estado_composicao != 'Atualizado' %}
+        <div class="alerta" id="alerta-composicao-defasada">
+            {{ informacoes_de.frase_composicao }}
+        </div>
+        {% endif %}
 
         <div class="painel-informacoes">
             <div>
@@ -55,7 +61,8 @@
                 <h4>Composição do Ibovespa</h4>
                 <div class="info-conteudo">
                     Conferida em: {{ informacoes_de.composicao_conferida_em }}<br>
-                    <span class="selo ok">Atualizado</span>
+                    {% if informacoes_de.composicao_vigente_ate is defined %}Vigente até: {{ informacoes_de.composicao_vigente_ate }}<br>{% endif %}
+                    <span class="selo {% if estado_composicao == 'Atualizado' %}ok{% else %}atencao{% endif %}">{{ estado_composicao }}</span>
                 </div>
             </div>
         </div>
