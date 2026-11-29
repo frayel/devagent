@@ -2,6 +2,7 @@
 id: 204
 titulo: O selo da composição do Ibovespa diz quando a carteira venceu
 status: ready
+revisada: 2026-11-29
 esforco: P
 gaveta: experiência
 aceite: tests/test_aceite_204.py
@@ -33,7 +34,7 @@ No quadro de informações de `/consultor`, bloco *Composição do Ibovespa*:
 - Frase de `"Defasado"`, exatamente: `A carteira do Ibovespa usada pelo Consultor valia até 30/12/2026; a carteira da vigência atual ainda não foi conferida.` (com a data de `COMPOSICAO_VIGENTE_ATE`). Com `"Atualizado"`, `frase_composicao` é `""`.
 - `GET /api/consultor` publica as três chaves novas dentro de `informacoes_de` (`composicao_vigente_ate` em `dd/mm/aaaa`, `estado_composicao`, `frase_composicao`) sem mudar nada que já existe, inclusive o `composicao_vigente_ate` ISO do nível de cima e o de `/api/snapshot` (`consultor.composicao_vigente_ate`).
 - O estado compara com o dia de **hoje** (relógio real, em BRT), inclusive em `/consultor?data=` de um pregão passado: a lista de ações é uma constante só, a de agora, e o selo diz se ela vale hoje.
-- `app/novidades.json` ganha uma entrada `melhoria` com `onde` apontando a página `/consultor` e o painel *Composição do Ibovespa*, algo como "O Consultor avisa quando a carteira do Ibovespa que ele usa venceu e mostra até quando ela vale."
+- `app/novidades.json` ganha uma entrada `melhoria` com `"spec": "204"` e `onde` no formato das entradas que já apontam o Consultor: `{"pagina": "/consultor", "pagina_nome": "Consultor", "painel": "Informações"}` (o quadro de informações é o painel; *Composição do Ibovespa* é um bloco dele). Texto algo como "O Consultor avisa quando a carteira do Ibovespa que ele usa venceu e mostra até quando ela vale."
 
 ## Fontes de dados
 Nenhuma fonte nova e nenhuma chamada externa. As datas são as constantes de `app/consultor/universo.py` (`COMPOSICAO_VIGENTE_ATE`, `CARTEIRA_CONFERIDA_EM`) e o calendário de pregões de `app/calendario.py` (`e_pregao`). Quem atualiza a carteira continua atualizando as constantes à mão; ao trocar `COMPOSICAO_VIGENTE_ATE` para a nova vigência, o selo volta a "Atualizado" sem outra mudança.
@@ -41,9 +42,12 @@ Nenhuma fonte nova e nenhuma chamada externa. As datas são as constantes de `ap
 ## Cálculos
 Uma regra só, em `app/consultor/universo.py`:
 
+- `BRT` e `e_pregao` vêm de `app.calendario` (`from app.calendario import BRT, e_pregao`); `app/calendario.py` só importa a biblioteca padrão, então não há import circular.
 - `inicio_proxima_vigencia() -> date`: o primeiro dia depois de `COMPOSICAO_VIGENTE_ATE` em que `e_pregao` é verdadeiro.
 - `composicao_esta_desatualizada(hoje: date | None = None) -> bool`: `hoje >= inicio_proxima_vigencia()`, com `hoje` padrão igual à data de agora em BRT (`datetime.now(timezone.utc).astimezone(BRT).date()`), não `date.today()`.
-- `construir_informacoes_de(dados, agora: datetime | None = None)` ganha o parâmetro `agora` (padrão: agora em BRT, como já faz na linha 21) e usa `composicao_esta_desatualizada(agora.astimezone(BRT).date())` para preencher `estado_composicao` e `frase_composicao`. Os chamadores atuais não mudam.
+- `construir_informacoes_de(dados, agora: datetime | None = None)` ganha o parâmetro `agora` (padrão: agora em BRT, como já faz na linha 21) e usa `composicao_esta_desatualizada(agora.astimezone(BRT).date())` para preencher `estado_composicao` e `frase_composicao`. Os chamadores atuais não mudam: `app/main.py` (linhas 710 e 838) continua chamando `construir_informacoes_de(dados)` com um argumento só, porque o dublê de `tests/test_aceite_189.py` é `dubl(_dados)` e quebraria com `agora=`.
+
+A regra muda de sentido em relação à de hoje: `date.today() > COMPOSICAO_VIGENTE_ATE` já ficaria verdadeira em 31/12/2026; a nova só em 04/01/2027. O único outro leitor é a chave `desatualizada` da rota (`app/main.py:716`), que o template não usa e o `tests/test_consultor.py` troca por um dublê sem argumentos; a chamada sem argumento continua válida.
 
 Por que o primeiro pregão da vigência nova, e não o dia seguinte a `COMPOSICAO_VIGENTE_ATE`: a carteira velha continua sendo a última válida nos dias sem pregão entre as duas (31/12 a 03/01). Marcar "Defasado" num feriado diria que algo está errado antes de existir carteira nova em uso.
 
