@@ -1,5 +1,12 @@
 [
   {
+    "data": "2026-11-30",
+    "tipo": "correcao",
+    "texto": "O Consultor abre mais rápido: cada leitura das opiniões refazia a estrutura do banco, e a página chegava a levar quase um minuto para responder.",
+    "onde": {"pagina": "/consultor", "pagina_nome": "Consultor", "painel": "Opiniões Recentes"},
+    "pr": "#1066"
+  },
+  {
     "data": "2026-11-29",
     "tipo": "melhoria",
     "texto": "O Consultor mostra até quando vale a carteira do Ibovespa que ele usa e avisa, com selo e faixa, quando ela venceu sem ser trocada pela nova.",

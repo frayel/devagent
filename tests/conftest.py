@@ -31,6 +31,10 @@ def setup_db(monkeypatch, tmp_path):
     app.banco._snapshot_cache.clear()
     app.banco._pool = None
     app.banco._diagnostico_cache = None
+    # Cada teste tem banco novo: as tabelas do Consultor também (#1065).
+    import app.consultor.armazenamento
+
+    app.consultor.armazenamento.reset_db_init()
     app.database.init_db()
 
     # O MT5 só entra nos testes que o configuram de propósito.

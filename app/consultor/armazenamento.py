@@ -368,6 +368,10 @@ def init_db():
 
         migrar_datas_para_iso(conn, backend)
         migrar_consenso_para_json(conn, backend)
+        # Sem isto, toda leitura do Consultor refazia as tabelas, os ALTER
+        # TABLE e as migrações: o /api/consultor passou de 55 s em produção
+        # e a auditoria o deu como fora do ar (#1065).
+        _consultor_db_initialized = True
     except Exception as e:
         logging.warning(f"Erro ao inicializar banco do consultor: {e}")
     finally:
@@ -513,7 +517,6 @@ def save_materia(
                 """
             )
             conn.commit()
-        _consultor_db_initialized = True
     finally:
         conn.close()
 
