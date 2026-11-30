@@ -1,7 +1,7 @@
 ---
 id: 206
 titulo: O /sistema acusa a página que demora a responder
-status: ready
+status: done
 esforco: P
 gaveta: capacidade nova
 aceite: tests/test_aceite_206.py
