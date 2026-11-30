@@ -3,6 +3,7 @@ from app.banco import get_backend_type
 
 
 import asyncio
+import time
 import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -98,6 +99,7 @@ from app.collectors import consultor_opinioes as coletor_opinioes
 from app.collectors import fator_peso_pesado as fator_peso_pesado_coletor
 from app.collectors import pesos_ibovespa
 from app.services import sistema as sistema_servico
+from app.services import tempo_resposta
 
 logging.basicConfig(
     level=logging.INFO,
@@ -218,6 +220,19 @@ templates.env.globals["render_no_db"] = (
 
 
 app.mount("/static", StaticFiles(directory="app/static"), name="static")
+
+
+@app.middleware("http")
+async def medir_tempo_resposta(request: Request, call_next):
+    """Mede as páginas que o auditor visita (spec 206); o /sistema não se mede."""
+    caminho = request.url.path
+    if request.method != "GET" or caminho not in tempo_resposta.ROTAS_MEDIDAS:
+        return await call_next(request)
+    inicio = time.perf_counter()
+    response = await call_next(request)
+    segundos = time.perf_counter() - inicio
+    tempo_resposta.registrar(caminho, int(segundos * 1000), datetime.now(timezone.utc))
+    return response
 
 
 @app.middleware("http")
@@ -456,6 +471,7 @@ def estado_do_sistema() -> dict:
         historico_poda=historico_poda,
         series_consultor=series_consultor,
         fila_opinioes=fila_opinioes,
+        tempos_resposta=tempo_resposta.retrato(),
     )
     estado = sistema_servico.montar(**entradas)
     # Os grupos desta instância (banco, coleta, integrações) só têm dado real

@@ -16,6 +16,7 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
+from app.services import tempo_resposta
 from app.services.cron import Cron
 from app.banco import get_simbolos_suspensos
 
@@ -467,6 +468,58 @@ def verificar_banco(info: dict[str, Any]) -> Item:
     # O tempo de abrir conexão é só informativo: o dono do produto aceitou a
     # distância até o Postgres externo (issue #913) e não quer alerta por ele.
     return Item("Banco de dados", OK, resumo, detalhe)
+
+
+def _segundos(ms: int) -> str:
+    return f"{ms / 1000:.1f}".replace(".", ",")
+
+
+def verificar_tempo_resposta(medidas: dict[str, list[tuple[int, str]]]) -> Item:
+    """Maior tempo de resposta recente de cada página medida (spec 206).
+
+    Lentidão é medida, como a `Duração da coleta`: a Atenção não envelhece.
+    """
+    nome = "Tempo de resposta"
+    rotas = [r for r in tempo_resposta.ROTAS_MEDIDAS if medidas.get(r)]
+    if not rotas:
+        return Item(
+            nome,
+            INATIVO,
+            "nenhuma página medida desde que a instância subiu",
+            envelhece=False,
+        )
+    maiores = {r: max(medidas[r], key=lambda m: m[0]) for r in rotas}
+    lenta = rotas[0]
+    for r in rotas[1:]:
+        if maiores[r][0] > maiores[lenta][0]:
+            lenta = r
+    ms_lenta, quando = maiores[lenta]
+
+    def _chamadas(n: int) -> str:
+        return "1 chamada" if n == 1 else f"{n} chamadas"
+
+    detalhe = (
+        "Maior tempo entre as últimas chamadas de cada página desde que a "
+        "instância subiu: "
+        + " · ".join(
+            f"{r} {_segundos(maiores[r][0])} s ({_chamadas(len(medidas[r]))})"
+            for r in rotas
+        )
+        + "."
+    )
+    resumo = f"a mais lenta: {lenta} em {_segundos(ms_lenta)} s"
+    if ms_lenta < tempo_resposta.LENTA_MS:
+        return Item(nome, OK, resumo, detalhe, quando=quando, envelhece=False)
+    detalhe += (
+        " O auditor desiste depois de 30 s nas páginas públicas e de 60 s nas "
+        "protegidas."
+    )
+    item = Item(nome, ATENCAO, resumo, detalhe, quando=quando, envelhece=False)
+    item.causa = (
+        "página lenta (consulta repetida ao banco ou cálculo feito a cada pedido)"
+    )
+    item.acao = "medir as consultas da rota, como na investigação da #1065"
+    return item
 
 
 def verificar_agendador(
@@ -1192,6 +1245,7 @@ def montar(
     historico_poda: dict[date, dict] | None = None,
     series_consultor: dict[str, Any] | None = None,
     fila_opinioes: dict[str, Any] | None = None,
+    tempos_resposta: dict[str, list[tuple[int, str]]] | None = None,
 ) -> dict[str, Any]:
     ambiente = dict(os.environ) if ambiente is None else ambiente
     github = remoto.get("github")
@@ -1200,6 +1254,8 @@ def montar(
     aplicacao += verificar_render(remoto.get("render"), remoto.get("render_erro"))
     aplicacao.append(verificar_instancia(inicio, agora))
     aplicacao.append(verificar_banco(banco))
+    if tempos_resposta is not None:
+        aplicacao.append(verificar_tempo_resposta(tempos_resposta))
     aplicacao.append(verificar_historico_pregoes(historico_pregoes, agora))
 
     coleta = verificar_agendador(
