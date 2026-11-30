@@ -20,6 +20,8 @@ Problemas da página de saúde cuja causa está fora do repositório. Cada um tr
 A demora de cerca de 1,2 s para abrir conexão com o Postgres (issue #913) foi aceita pelo dono do produto em 16/11: o `/sistema` só a mostra no detalhe do item *Banco de dados*, sem Atenção.
 
 ## Implementado
+- [Capacidade nova] Spec 205 - O /sistema diz há quanto tempo a fila de opiniões espera:
+  - `app/services/sistema.py`: `verificar_fila_opinioes(pendentes, desde, agora, gemini_configurado)` (limites `FILA_OPINIOES_ATENCAO_H = 24` e 48 h para o aviso do descarte, `envelhece=False`, causa e ação próprias na Atenção); `montar(..., fila_opinioes=None)` põe o item no grupo *Coleta* depois de `Séries do Consultor`. `app/main.py: estado_do_sistema` monta a entrada num `try` próprio. Aceite em `tests/test_aceite_205.py`.
 - [Experiência] Spec 204 - O selo da composição do Ibovespa diz quando a carteira venceu:
   - `app/consultor/universo.py`: `inicio_proxima_vigencia()` (primeiro pregão depois de `COMPOSICAO_VIGENTE_ATE`) e `composicao_esta_desatualizada(hoje)` com a data em BRT. `construir_informacoes_de(dados, agora=None)` publica `composicao_vigente_ate`, `estado_composicao` e `frase_composicao`; `consultor.html` mostra "Vigente até:", o selo calculado e a faixa `#alerta-composicao-defasada`. Aceite em `tests/test_aceite_204.py`.
 - [Experiência] Spec 203 - A aba Só Sinais começa pelas ações em vários radares:

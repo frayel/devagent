@@ -326,6 +326,76 @@ SERIES_ATENCAO = 2  # pregões fechados sem a série do Consultor renovada
 SERIES_PROBLEMA = 4
 
 
+FILA_OPINIOES_ATENCAO_H = 24
+FILA_OPINIOES_DESCARTE_H = 48
+
+
+def _materias(n: int) -> str:
+    return "1 matéria" if n == 1 else f"{n} matérias"
+
+
+def verificar_fila_opinioes(
+    pendentes: int, desde: str | None, agora: datetime, gemini_configurado: bool
+) -> Item:
+    """Idade da matéria mais antiga na fila de opiniões (spec 205).
+
+    O laço das opiniões tira até 10 matérias por volta, pelo menos 12 voltas
+    por dia: a mais antiga com 24 h na fila quer dizer extração parada. A
+    própria idade já é a medida, então a Atenção não envelhece.
+    """
+    nome = "Fila de opiniões"
+    if not gemini_configurado:
+        return Item(
+            nome,
+            INATIVO,
+            "sem GEMINI_API_KEY",
+            f"{_materias(pendentes)} na fila sem extração.",
+            quando=desde,
+            envelhece=False,
+        )
+    if pendentes == 0:
+        return Item(
+            nome,
+            OK,
+            "fila vazia",
+            "A extração esvaziou a fila.",
+            quando=desde,
+            envelhece=False,
+        )
+    idade = _idade(desde, agora)
+    if idade is None:
+        return Item(
+            nome,
+            OK,
+            f"{_materias(pendentes)} na fila · idade desconhecida",
+            quando=desde,
+            envelhece=False,
+        )
+    resumo = f"{_materias(pendentes)} na fila · a mais antiga espera {ha_quanto(desde, agora)}"
+    if idade < timedelta(hours=FILA_OPINIOES_ATENCAO_H):
+        return Item(
+            nome,
+            OK,
+            resumo,
+            "A extração tira até 10 matérias por volta do laço das opiniões.",
+            quando=desde,
+            envelhece=False,
+        )
+    detalhe = (
+        "A extração não está esvaziando a fila: a matéria mais antiga já passou "
+        "de 24 h."
+    )
+    if idade >= timedelta(hours=FILA_OPINIOES_DESCARTE_H):
+        detalhe += " Matérias com mais de 3 dias saem da fila sem extração."
+    item = Item(nome, ATENCAO, resumo, detalhe, quando=desde, envelhece=False)
+    item.causa = (
+        "a extração não esvazia a fila (cota ou erro do Gemini, ou laço das "
+        "opiniões parado)"
+    )
+    item.acao = "ver o aviso de /consultor e o item Gemini em Integrações externas"
+    return item
+
+
 def verificar_series_consultor(criado_em: str | None, agora: datetime) -> Item:
     """Idade da série diária de 2 anos que as regras do Consultor leem.
 
@@ -1121,6 +1191,7 @@ def montar(
     modelo_gemini: str | None = None,
     historico_poda: dict[date, dict] | None = None,
     series_consultor: dict[str, Any] | None = None,
+    fila_opinioes: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     ambiente = dict(os.environ) if ambiente is None else ambiente
     github = remoto.get("github")
@@ -1138,6 +1209,15 @@ def montar(
     if series_consultor is not None:
         coleta.append(
             verificar_series_consultor(series_consultor.get("criado_em"), agora)
+        )
+    if fila_opinioes is not None:
+        coleta.append(
+            verificar_fila_opinioes(
+                int(fila_opinioes.get("pendentes") or 0),
+                fila_opinioes.get("desde"),
+                agora,
+                bool(ambiente.get("GEMINI_API_KEY", "").strip()),
+            )
         )
     if historico_poda is not None:
         janela_poda = ultimos_pregoes(agora)

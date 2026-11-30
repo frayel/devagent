@@ -424,6 +424,15 @@ def estado_do_sistema() -> dict:
         }
     except Exception:  # banco fora: o item do banco já acusa
         series_consultor = None
+    try:
+        from app.consultor import armazenamento as armazenamento_consultor
+
+        fila_opinioes: dict[str, Any] | None = {
+            "pendentes": armazenamento_consultor.contar_fila_pendente(),
+            "desde": armazenamento_consultor.fila_pendente_desde(),
+        }
+    except Exception:  # banco fora: o item do banco já acusa
+        fila_opinioes = None
     entradas: dict[str, Any] = dict(
         agora=agora,
         inicio=INICIO,
@@ -446,6 +455,7 @@ def estado_do_sistema() -> dict:
         modelo_gemini=gemini_modelo.descricao(),
         historico_poda=historico_poda,
         series_consultor=series_consultor,
+        fila_opinioes=fila_opinioes,
     )
     estado = sistema_servico.montar(**entradas)
     # Os grupos desta instância (banco, coleta, integrações) só têm dado real

@@ -1,7 +1,7 @@
 ---
 id: 205
 titulo: O /sistema diz há quanto tempo a fila de opiniões espera
-status: ready
+status: done
 esforco: P
 gaveta: capacidade nova
 aceite: tests/test_aceite_205.py
