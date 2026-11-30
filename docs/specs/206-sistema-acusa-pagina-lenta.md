@@ -6,6 +6,7 @@ esforco: P
 gaveta: capacidade nova
 aceite: tests/test_aceite_206.py
 origem: nova
+revisada: 2026-11-30
 ---
 
 ## Problema
@@ -82,7 +83,7 @@ Outros casos:
 - [ ] `verificar_tempo_resposta` com as medidas da tabela devolve exatamente o nível, o resumo, o `quando` e o detalhe do exemplo de ponta a ponta, `item.causa` e `item.acao` com as frases do item 3 e `item.envelhece is False`.
 - [ ] Os casos 19 999 ms (OK), 20 000 ms (Atenção) e o empate dão o nível e o resumo listados; com `{}`, o item é `INATIVO` com o resumo `nenhuma página medida desde que a instância subiu`.
 - [ ] `registrar` chamado 25 vezes para `/` com `[1] + [1000 * k for k in range(1, 25)]` deixa em `retrato()["/"]` exatamente as 20 últimas medidas (de 5000 a 24 000 ms), e `registrar("/sistema", ...)` não cria entrada.
-- [ ] Com `TestClient`, depois de um `GET /healthz`, um `GET /sistema` (sem `CONSULTOR_SENHA`, como em `tests/test_sistema.py`) e um `GET /` (com o banco de teste vazio, como nos testes da home), `retrato()` tem só a chave `/`, com uma medida de `ms >= 0`; um `GET /consultor?data=2026-11-27` acrescenta a chave `/consultor`.
+- [ ] Com `TestClient`, depois de um `GET /healthz`, um `GET /sistema` (sem `CONSULTOR_SENHA`, como em `tests/test_sistema.py`) e um `GET /` (com o banco de teste vazio, como nos testes da home), `retrato()` tem só a chave `/`, com uma medida de `ms >= 0`; em seguida, com `monkeypatch.setenv("CONSULTOR_SENHA", "s3nha")`, um `GET /consultor?data=2026-11-27` sem credenciais responde 401 e acrescenta a chave `/consultor` (o 401 vem do `exigir_senha` como resposta, não como exceção, e o teste não depende de dado do Consultor no banco vazio).
 - [ ] `montar(..., tempos_resposta={"/": [(7012, "2026-11-29T21:00:00+00:00")]})` põe `Tempo de resposta` logo depois de `Banco de dados` no grupo `Aplicação e banco`; com `tempos_resposta=None` (e sem o parâmetro), o item não aparece.
 - [ ] `estado_do_sistema()` depois de `registrar("/api/consultor", 55712, ...)` traz no grupo `Aplicação e banco` o item `Tempo de resposta` em `atencao`, com o resumo `a mais lenta: /api/consultor em 55,7 s`.
 - [ ] Os testes que já existem passam sem mudança de asserção (`make verify`).
