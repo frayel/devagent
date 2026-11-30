@@ -1,6 +1,13 @@
 [
   {
     "data": "2026-11-30",
+    "tipo": "novidade",
+    "texto": "A página Sistema mostra há quanto tempo a matéria mais antiga espera na fila de opiniões e avisa quando ela passa de 24 horas, sinal de que a extração parou de andar.",
+    "onde": {"pagina": "/sistema", "pagina_nome": "Sistema", "painel": "Coleta"},
+    "spec": "205"
+  },
+  {
+    "data": "2026-11-30",
     "tipo": "correcao",
     "texto": "O Consultor abre mais rápido: cada leitura das opiniões refazia a estrutura do banco, e a página chegava a levar quase um minuto para responder.",
     "onde": {"pagina": "/consultor", "pagina_nome": "Consultor", "painel": "Opiniões Recentes"},
