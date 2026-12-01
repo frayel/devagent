@@ -36,7 +36,7 @@
             </div>
             {% endif %}
             {% if data_invalida %}
-            <div class="aviso-banco-efemero espacador-direita">Data selecionada inválida, exibindo pregão mais recente</div>
+            <div class="aviso-banco-efemero">Data selecionada inválida, exibindo pregão mais recente</div>
             {% endif %}
             {% if datas_seletor %}
             <form method="get" class="form-inline">
@@ -87,7 +87,7 @@
         <a href="/novidades" class="rodape-novidades">Novidades · atualizado em {{ novidades_em }}</a>
         {%- endif %}
         {%- endblock %}
-        <p class="aviso-legal">Conteúdo informativo gerado automaticamente. Não constitui recomendação de investimento.</p>
+        <p>Conteúdo informativo gerado automaticamente. Não constitui recomendação de investimento.</p>
         <p class="aviso-dados">Os números vêm de fontes gratuitas e podem conter erros ou atrasos. Confira na fonte antes de decidir.</p>
     </footer>
 

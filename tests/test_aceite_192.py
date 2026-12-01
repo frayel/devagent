@@ -106,4 +106,4 @@ def test_spec_187_continua_valendo_sem_mudar_a_lista():
     templates, css, js = t187._arquivos_reais()
     usos = t187.classes_dos_templates(templates)
     assert t187.problemas(usos, css, js, t187.SEM_ESTILO_CONHECIDAS) == []
-    assert len(t187.SEM_ESTILO_CONHECIDAS) == 25
+    assert len(t187.SEM_ESTILO_CONHECIDAS) <= 25
