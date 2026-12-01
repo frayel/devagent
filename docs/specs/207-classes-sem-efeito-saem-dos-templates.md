@@ -6,6 +6,7 @@ esforco: P
 gaveta: saúde técnica
 aceite: tests/test_aceite_207.py
 origem: Teste que reprova classe sem estilo
+revisada: 2026-12-01
 ---
 
 ## Problema
@@ -45,7 +46,7 @@ Nada muda na tela. Em cada uma das 20 ocorrências, o nome da classe sai do atri
 1. Quando o atributo tem outras classes, só o nome sai e as outras ficam na mesma ordem: `class="aba-btn aba-densidade"` vira `class="aba-btn"`, `class="em-revisao espaco-topo"` vira `class="espaco-topo"`, `class="rodape-ausentes sub espaco-topo"` vira `class="sub espaco-topo"`, `class="aviso-banco-efemero espacador-direita"` vira `class="aviso-banco-efemero"`, `class="vazio mare-sem-curva"` vira `class="vazio"`.
 2. Quando a classe é a única do atributo, o atributo `class` inteiro sai e o elemento fica: `<div class="kpi-group">` vira `<div>`, `<p class="alerta-vazio">Dados não disponíveis.</p>` vira `<p>Dados não disponíveis.</p>`, `<table class="tabela-compacta">` vira `<table>`. O elemento, o `id`, os outros atributos, o texto e os filhos continuam iguais.
 3. As 14 linhas saem de `SEM_ESTILO_CONHECIDAS` em `tests/test_classes_com_estilo.py`, e o teto de `test_lista_de_excecoes_nao_cresce_alem_da_medida` passa de `<= 25` para `<= 11`. O teste da 187 já reprova a exceção vencida, então tirar a classe do template sem tirar a linha (ou o contrário) quebra o `make verify`.
-4. **Uma asserção antiga muda, e só esta:** `tests/test_aceite_192.py:109`, `assert len(t187.SEM_ESTILO_CONHECIDAS) == 25`, passa a `<= 25`. Ela foi escrita para provar que a spec 192 não mexeu na lista da 187; com a igualdade, qualquer fatia que encolhe a lista quebra a 192. A forma `<=` é a que as specs 188 (`<= 32`) e 189 (`<= 25`) usaram. Nenhuma outra expectativa de teste muda.
+4. **Uma asserção antiga muda, e só esta:** `tests/test_aceite_192.py:109`, `assert len(t187.SEM_ESTILO_CONHECIDAS) == 25`, passa a `<= 25`. Ela foi escrita para provar que a spec 192 não mexeu na lista da 187; com a igualdade, qualquer fatia que encolhe a lista quebra a 192. A forma `<=` é a que as specs 188 (`<= 32`) e 189 (`<= 25`) usaram. Nenhuma outra expectativa de teste muda: os tetos das fatias anteriores (`tests/test_aceite_187.py`, `<= 43`; `tests/test_aceite_188.py`, `<= 32`; `tests/test_aceite_189.py`, `<= 25`) continuam verdadeiros com 11 e ficam como estão.
 
 ## Fontes de dados
 Nenhuma. Só templates e testes.
