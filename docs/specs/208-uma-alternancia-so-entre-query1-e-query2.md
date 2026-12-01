@@ -6,6 +6,7 @@ esforco: P
 gaveta: saúde técnica
 aceite: tests/test_aceite_208.py
 origem: Rate limit sem travar o loop
+revisada: 2026-12-01
 ---
 
 ## Problema
@@ -32,7 +33,7 @@ Nada muda na tela nem em `/api/snapshot`. Muda o caminho dos pedidos:
 
 1. **Uma alternância só, no lugar central.** Os oito coletores do *Problema* passam a montar sempre a URL com `query1`. Quem escolhe o subdomínio é só `fetch_with_retry` e `async_fetch_with_retry`, pelo contador global. Nenhum arquivo de `app/collectors/` além de `utils.py` escolhe subdomínio do Yahoo pelo índice.
 2. **O contador conta só pedido que vai ao Yahoo.** A troca de `query1` por `query2` acontece depois de `mt5.interceptar(url)` devolver `None`, ou seja, só quando o pedido vai mesmo para o Yahoo. A resposta montada pelo MT5 não gira o contador. (`mt5.interceptar` e `mt5.resposta_para` reconhecem as duas URLs, pois testam `"finance.yahoo.com" in url`; a ordem nova não muda o que o MT5 responde.)
-3. **Trava no estado global.** Um `threading.Lock` do módulo protege a leitura e o incremento de `_request_counter`. Um `threading.Lock` protege a leitura e a escrita de `_last_request_time` em `_enforce_rate_limit`: dentro da trava, a função reserva o próximo horário livre do domínio (`max(agora, último + MIN_DELAY)`), grava esse horário e só depois, fora da trava, dorme até ele. Assim duas threads no mesmo domínio saem com pelo menos `MIN_DELAY` entre si, e a trava não fica presa durante o sono.
+3. **Trava no estado global.** Um `threading.Lock` do módulo protege a leitura e o incremento de `_request_counter`. Um `threading.Lock` protege a leitura e a escrita de `_last_request_time` em `_enforce_rate_limit`: dentro da trava, a função reserva o próximo horário livre do domínio (`max(agora, último + MIN_DELAY)`), grava esse horário e só depois, fora da trava, dorme até ele. `time.sleep` só é chamado quando a espera (`reserva − agora`) é maior que zero: o primeiro pedido de um domínio, ou um pedido 2 s ou mais depois do anterior, não dorme. Assim duas threads no mesmo domínio saem com pelo menos `MIN_DELAY` entre si, e a trava não fica presa durante o sono. A mesma função serve também ao servidor MT5 (`mt5.py`, chamada com o domínio dele) e ao `/sistema` (`api.github.com`, `api.render.com`); para eles o comportamento por domínio é o mesmo de hoje.
 4. `MIN_DELAY` continua 2,0 s e o `time.sleep` continua sendo o sono (ver *Fora do escopo*).
 
 ## Fontes de dados
@@ -51,6 +52,8 @@ Em `tests/test_aceite_208.py`, com `devagent.aceite.exigir_spec_done("208")`, se
 - [ ] **Sem alternância local.** Nenhum arquivo de `app/collectors/` fora de `utils.py` contém o padrão `"query1" if` nem `"query2" if` (busca no texto dos arquivos).
 - [ ] **O MT5 não gira o contador.** Com `mt5.interceptar` devolvendo resposta, 10 chamadas de `fetch_with_retry` deixam `_request_counter` igual ao valor de antes.
 - [ ] **Duas threads respeitam os 2 s.** Com relógio falso, duas threads chamando `_enforce_rate_limit("exemplo.com")` ao mesmo tempo terminam com horários reservados separados por pelo menos `MIN_DELAY`.
+- [ ] **Uma thread, mesma espera de hoje.** Com relógio falso: primeiro pedido ao domínio em `t = 10,0` não dorme; segundo em `t = 11,0` dorme 1,0 s. Pedido em `t = 13,0` depois de um em `t = 10,0` não dorme.
+- [ ] `tests/test_collectors_utils.py` continua passando sem mudar o que afirma (segundo pedido 1 s depois do primeiro dorme 1,0 s; 404 sem retry não dorme nenhuma vez). Hoje `test_rate_limiting_delay` alimenta `time.time` com a sequência `[10.0, 10.0, 11.0, 12.0]`, que acompanha as chamadas da implementação atual; se a reserva chamar `time.time` menos vezes, só essa sequência do mock pode mudar, e o PR diz como.
 - [ ] Os testes existentes dos oito coletores passam sem mudar a expectativa de dados. Só pode mudar o mock de subdomínio de um teste que fixava `query2` para um índice ímpar; se mudar, o PR diz qual.
 
 ## Invariantes de produção
