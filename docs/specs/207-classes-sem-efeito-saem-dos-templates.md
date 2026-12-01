@@ -1,7 +1,7 @@
 ---
 id: 207
 titulo: As classes sem efeito e sem gancho saem dos templates
-status: ready
+status: done
 esforco: P
 gaveta: saúde técnica
 aceite: tests/test_aceite_207.py

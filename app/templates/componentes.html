@@ -203,7 +203,7 @@
             <p class="mare-variacao num">{{ g.prefixo }}{{ variacao(g.variacao, g.sinal) }} · {{ g.faixa }}</p>
         </div>
         {% elif mare.get('sem_grafico') %}
-        <p class="vazio mare-sem-curva">{{ mare.sem_grafico }}</p>
+        <p class="vazio">{{ mare.sem_grafico }}</p>
         {% endif %}
     {% else %}
         {{ estado('sem_registro' if historico else 'indisponivel') }}

@@ -25,35 +25,19 @@ _DIVIDA = "dívida medida na spec 187"
 
 SEM_ESTILO_CONHECIDAS: dict[str, str] = {
     # index.html
-    "aba-densidade": _DIVIDA,
-    "alerta-vazio": _DIVIDA,
     "aviso-vazio": _DIVIDA,
-    "conteudo-centralizado": _DIVIDA,
-    "dado-vazio": _DIVIDA,
-    "destaque-texto": _DIVIDA,
     "direita": _DIVIDA,
-    "em-revisao": _DIVIDA,
     "espaco-topo-curto": _DIVIDA,
-    "item-revisao": _DIVIDA,
-    "kpi-group": _DIVIDA,
     "legenda": _DIVIDA,
     "manchete-container": _DIVIDA,
     "radares-sem-leitura": _DIVIDA,
-    "rodape-ausentes": _DIVIDA,
     "selo-revisao": _DIVIDA,
-    "tabela-compacta": _DIVIDA,
     "texto-2": _DIVIDA,
     "visao-micro": _DIVIDA,
     # index.html e componentes.html
     "selo-desatualizado": _DIVIDA,
-    # componentes.html
-    "mare-sem-curva": _DIVIDA,
     # base.html
     "aviso-dados": _DIVIDA,
-    "aviso-legal": _DIVIDA,
-    "espacador-direita": _DIVIDA,
-    # sistema.html
-    "checagem-corpo": _DIVIDA,
 }
 
 _ATRIBUTO_CLASS = re.compile(r"""(?<![\w-])class=(?:"([^"]*)"|'([^']*)')""")
@@ -165,4 +149,4 @@ def test_toda_classe_dos_templates_faz_alguma_coisa():
 
 
 def test_lista_de_excecoes_nao_cresce_alem_da_medida():
-    assert len(SEM_ESTILO_CONHECIDAS) <= 25
+    assert len(SEM_ESTILO_CONHECIDAS) <= 11

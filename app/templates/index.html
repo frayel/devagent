@@ -43,7 +43,7 @@
     <button class="aba-btn" data-aba="rankings">Rankings & Destaques</button>
     <button class="aba-btn" data-aba="alertas">Alertas Intraday</button>
     <button class="aba-btn aba-sinais" data-aba="sinais">Só Sinais</button>
-    <button class="aba-btn aba-densidade" id="btn-densidade">Compacto</button>
+    <button class="aba-btn" id="btn-densidade">Compacto</button>
 </div>
 
 <!-- Linha 1: Ibovespa e Maré do mercado -->
@@ -85,7 +85,7 @@
 {% set clima_span = 4 if (apetite_risco or rotacao_capital) else 8 %}
 {% call painel("Clima Global", clima_span, clima_metodo, clima_global.fonte if clima_global else "", clima_global.timestamp.strftime('%d/%m/%Y %H:%M:%S BRT') if clima_global else "", "painel-clima-global visao-geral escondido" if not clima_global else "painel-clima-global visao-geral") %}
     {% if clima_global %}
-        <div class="conteudo-centralizado">
+        <div>
             {% if clima_global.status == 'Apetite a Risco' %}
                 {% set clima_estado, clima_class = 'Tomando risco', 'texto-alta' %}
             {% elif clima_global.status == 'Aversão a Risco' %}
@@ -95,7 +95,7 @@
             {% endif %}
             {% set clima_valor = ('<span class="' | safe) ~ clima_class ~ (' texto-medio">' | safe) ~ clima_estado ~ ('</span>' | safe) %}
             {{ kpi(clima_valor, "Apetite lá fora", "") }}
-            <div class="kpi-group">
+            <div>
                 {{ kpi("", "S&P 500 Fut", (variacao(("{:+.2f}%".format(clima_global.sp500_pct).replace('.', ',')) | e, clima_global.sp500_pct)) | safe) }}
                 {{ kpi("", "VIX", (variacao(("{:+.2f}%".format(clima_global.vix_pct).replace('.', ',')) | e, clima_global.vix_pct)) | safe) }}
             </div>
@@ -250,7 +250,7 @@
     {% if concentracao_vendedora and concentracao_vendedora.resumo.estado in ('estavel', 'vazio') %}
         <div class="vazio">{{ concentracao_vendedora.resumo.mensagem }}</div>
     {% elif concentracao_vendedora %}
-        <div class="destaque-texto">{{ concentracao_vendedora.resumo.mensagem }}</div>
+        <div>{{ concentracao_vendedora.resumo.mensagem }}</div>
         {% set linhas = [] %}
         {% for a in concentracao_vendedora.top3 %}
             {% set celulas = [
@@ -271,7 +271,7 @@
         {% if concentracao.resumo.estado in ('estavel', 'vazio') %}
             <div class="vazio">{{ concentracao.resumo.mensagem }}</div>
         {% else %}
-            <div class="destaque-texto">{{ concentracao.resumo.mensagem }}</div>
+            <div>{{ concentracao.resumo.mensagem }}</div>
             {% set linhas = [] %}
             {% for a in concentracao.top3 %}
                 {% set celulas = [
@@ -304,17 +304,17 @@
             {{ tabela_ativos(linhas, [{'titulo': 'Ativo'}, {'titulo': 'Preço', 'num': True}, {'titulo': 'Var.', 'num': True}, {'titulo': '10d'}], 'a') }}
         {% endif %}
         {% if highlights.em_revisao %}
-            <div class="em-revisao espaco-topo">
+            <div class="espaco-topo">
                 <span class="sub bloco">Em revisão:</span>
                 {% for r in highlights.em_revisao %}
-                    <div class="item-revisao">
+                    <div>
                         <strong>{{ r.ticker }}</strong> {{ r.change_percent_formatted }} &middot; Último: {{ r.price_formatted }} &middot; Base: {{ r.base }} &middot; Janela: {{ r.janela }} &middot; Fonte: {{ r.fonte }}
                     </div>
                 {% endfor %}
             </div>
         {% endif %}
         {% if highlights.ausentes_count and highlights.ausentes_count > 0 %}
-            <div class="rodape-ausentes sub espaco-topo">
+            <div class="sub espaco-topo">
                 Faltou dado para {{ highlights.ausentes_tickers|join(', ') if highlights.ausentes_tickers else highlights.ausentes_count ~ ' ticker(s)' }}.
             </div>
         {% endif %}
@@ -339,17 +339,17 @@
             {{ tabela_ativos(linhas, [{'titulo': 'Ativo'}, {'titulo': 'Preço', 'num': True}, {'titulo': 'Var.', 'num': True}, {'titulo': '10d'}], 'b') }}
         {% endif %}
         {% if highlights.em_revisao %}
-            <div class="em-revisao espaco-topo">
+            <div class="espaco-topo">
                 <span class="sub bloco">Em revisão:</span>
                 {% for r in highlights.em_revisao %}
-                    <div class="item-revisao">
+                    <div>
                         <strong>{{ r.ticker }}</strong> {{ r.change_percent_formatted }} &middot; Último: {{ r.price_formatted }} &middot; Base: {{ r.base }} &middot; Janela: {{ r.janela }} &middot; Fonte: {{ r.fonte }}
                     </div>
                 {% endfor %}
             </div>
         {% endif %}
         {% if highlights.ausentes_count and highlights.ausentes_count > 0 %}
-            <div class="rodape-ausentes sub espaco-topo">
+            <div class="sub espaco-topo">
                 Faltou dado para {{ highlights.ausentes_tickers|join(', ') if highlights.ausentes_tickers else highlights.ausentes_count ~ ' ticker(s)' }}.
             </div>
         {% endif %}
@@ -488,7 +488,7 @@
     {% elif not concentracao_ordens.alertas %}
         <div class="vazio">Nenhuma concentração identificada.</div>
     {% else %}
-        <table class="tabela-compacta">
+        <table>
             <thead>
                 <tr>
                     <th>Ativo</th>
@@ -510,9 +510,9 @@
 
     {% call painel("Exaustão de Alta", 4, "Ações que subiram mais de 2% no dia, mas cuja sombra superior é pelo menos o dobro do corpo, indicando forte rejeição.", exaustao_alta.fonte if exaustao_alta else "", exaustao_alta.coletado_em if exaustao_alta else "", radares.classes['exaustao_alta']) %}
     {% if not exaustao_alta %}
-        <p class="alerta-vazio">Dados não disponíveis.</p>
+        <p>Dados não disponíveis.</p>
     {% elif not exaustao_alta.alertas %}
-        <p class="alerta-vazio">Nenhum ativo em exaustão</p>
+        <p>Nenhum ativo em exaustão</p>
     {% else %}
         {% set linhas = [] %}
         {% for a in exaustao_alta.alertas %}
@@ -582,7 +582,7 @@
 
 {% call painel("Radar de Liquidez", 4, "Ações que concentraram volume anormal de negociação logo nos primeiros momentos do pregão.", liquidez_abertura.fonte if liquidez_abertura else "", liquidez_abertura.coletado_em if liquidez_abertura else "", radares.classes['liquidez_abertura']) %}
     {% if liquidez_abertura and liquidez_abertura.alertas %}
-        <table class="tabela-compacta">
+        <table>
             <thead>
                 <tr>
                     <th>Ativo</th>
@@ -603,7 +603,7 @@
             </tbody>
         </table>
     {% else %}
-        <p class="dado-vazio">Nenhum pico de liquidez de abertura detectado.</p>
+        <p>Nenhum pico de liquidez de abertura detectado.</p>
     {% endif %}
 {% endcall %}
 

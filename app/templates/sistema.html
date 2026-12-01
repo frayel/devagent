@@ -6,7 +6,7 @@
 {% macro checagem(item, grupo=None) %}
 <li class="checagem">
   <span class="selo {{ item.nivel }}">{{ item.rotulo }}</span>
-  <div class="checagem-corpo">
+  <div>
     <div class="checagem-linha">
       <span class="checagem-nome">
         {%- if grupo %}<span class="checagem-grupo">{{ grupo }} ·</span> {% endif -%}

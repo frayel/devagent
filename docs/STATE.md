@@ -20,6 +20,8 @@ Problemas da página de saúde cuja causa está fora do repositório. Cada um tr
 A demora de cerca de 1,2 s para abrir conexão com o Postgres (issue #913) foi aceita pelo dono do produto em 16/11: o `/sistema` só a mostra no detalhe do item *Banco de dados*, sem Atenção.
 
 ## Implementado
+- [Saúde técnica] Spec 207 - As classes sem efeito e sem gancho saem dos templates:
+  - 14 classes sem estilo e sem citação saem de `index.html`, `base.html`, `sistema.html` e `componentes.html`; `SEM_ESTILO_CONHECIDAS` (`tests/test_classes_com_estilo.py`) cai de 25 para 11, teto `<= 11`. Aceite em `tests/test_aceite_207.py`.
 - [Capacidade nova] Spec 206 - O /sistema acusa a página que demora a responder:
   - `app/services/tempo_resposta.py` (novo): registro em memória das 20 últimas medidas de `/`, `/consultor`, `/api/consultor` e `/api/snapshot`; o middleware `medir_tempo_resposta` de `app/main.py` mede cada `GET` dessas rotas. `app/services/sistema.py`: `verificar_tempo_resposta` (Atenção a partir de 20 s, `envelhece=False`) e `montar(..., tempos_resposta=None)` põe o item `Tempo de resposta` em *Aplicação e banco*, depois de `Banco de dados`. Aceite em `tests/test_aceite_206.py`.
 - [Capacidade nova] Spec 205 - O /sistema diz há quanto tempo a fila de opiniões espera:
