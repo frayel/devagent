@@ -777,7 +777,6 @@ def api_consultor(
     is_historical = ctx["is_historical"]
 
     import time
-    from app.consultor.calculador import _consultor_cache_time
 
     _t0 = time.perf_counter()
     try:
@@ -787,14 +786,10 @@ def api_consultor(
             )
             _usou_cache = False
         else:
-            _cache_ts_before = _consultor_cache_time
             dados = calcular_consultor()
-            _cache_ts_after = _consultor_cache_time
-            _usou_cache = (
-                _cache_ts_before == _cache_ts_after
-                if _cache_ts_before is not None
-                else False
-            )
+            # `calcular_consultor` marca a cópia do cache que devolve; o
+            # horário do cache importado por valor não mudava nunca (#1067).
+            _usou_cache = dados.pop("_usou_cache", False) is True
     except Exception:
         _usou_cache = False
         dados = {
