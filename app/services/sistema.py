@@ -1059,17 +1059,19 @@ def _execucao_mais_recente(
     agendado: dict[str, Any] | None, runs: list[dict[str, Any]]
 ) -> dict[str, Any] | None:
     """A execução mais nova que cobre o agendamento: a agendada ou a disparada
-    por outro workflow (`workflow_run`), como a varredura do guardião depois
-    de cada merge.
+    por outro workflow, como a varredura do guardião depois de cada merge
+    (`workflow_run`) ou a auditoria que o deploy-check dispara depois de cada
+    deploy (`workflow_dispatch` feito pelo `github-actions[bot]`).
 
-    Disparo manual (`workflow_dispatch`) não conta: uma execução avulsa não
-    mostra que o agendamento está de pé. Execução em que todos os jobs foram
-    pulados também não, porque não fez o trabalho.
+    Disparo manual de uma pessoa não conta: uma execução avulsa não mostra que
+    o trabalho está de pé. Execução em que todos os jobs foram pulados também
+    não, porque não fez o trabalho. Issue #1082: a auditoria rodava depois de
+    cada deploy e a página dizia que 19 agendamentos não tinham rodado.
     """
     reais = [
         r
         for r in runs
-        if r["evento"] == "workflow_run"
+        if _disparada_por_workflow(r)
         and r["conclusao"] not in ("skipped", "cancelled")
         and r["criado_em"]
     ]
@@ -1077,6 +1079,14 @@ def _execucao_mais_recente(
     if not candidatos:
         return None
     return max(candidatos, key=lambda r: r["criado_em"] or "")
+
+
+def _disparada_por_workflow(run: dict[str, Any]) -> bool:
+    if run["evento"] == "workflow_run":
+        return True
+    return run["evento"] == "workflow_dispatch" and (run.get("ator") or "").endswith(
+        "[bot]"
+    )
 
 
 def disparos_perdidos(
