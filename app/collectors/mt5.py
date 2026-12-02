@@ -10,7 +10,8 @@ pergunta a este módulo se ele consegue responder a URL; se consegue, devolve
 uma resposta no mesmo formato do Yahoo, montada com as barras do MT5, e o
 Yahoo nem é chamado. Se o MT5 falhar, a requisição segue para o Yahoo como
 antes. Série diária que não chega ao pregão esperado (terminal parado, ver
-`pregao_esperado`) conta como falha do símbolo. Assim todos os painéis preferem o MT5 sem que cada coletor precise
+`pregao_esperado`), ou que chega mas com o terminal parado no meio do pregão
+(ver `parada_intradia`), conta como falha do símbolo. Assim todos os painéis preferem o MT5 sem que cada coletor precise
 de um parser novo.
 
 Transparência (PRODUTO.md, seção 1): cada requisição registra a fonte que de
@@ -63,6 +64,12 @@ TIMEOUT = 10.0
 # Depois da abertura, o terminal tem esta folga para abrir a barra diária do
 # pregão. Passada ela, barra diária de pregão anterior é terminal parado.
 FOLGA_BARRA_DO_DIA = timedelta(minutes=15)
+# Com a barra diária do dia presente, o terminal ainda pode ter parado no meio
+# do pregão (01/12/2026, 13h30 BRT). A última barra intradiária do símbolo de
+# referência precisa terminar a menos disto do agora (ou do fechamento, depois
+# dele); senão a série diária é recusada.
+FOLGA_INTRADIA = timedelta(minutes=30)
+TIMEFRAME_REFERENCIA = "M15"
 # Desligado só nos testes que não exercitam a conferência (tests/conftest.py):
 # as barras de fixture têm datas fixas e envelheceriam com o relógio real.
 CONFERIR_DEFASAGEM = True
@@ -257,6 +264,54 @@ def defasagem(ultima_barra: date, agora: datetime) -> str | None:
     )
 
 
+def parada_intradia(
+    ultima_barra: date, ultima_intradia: datetime | None, agora: datetime
+) -> str | None:
+    """Motivo para recusar a série diária do dia por terminal parado, ou None.
+
+    `ultima_intradia` é o fim da barra intradiária mais recente do símbolo de
+    referência, com fuso. Só vale quando a série diária chega ao pregão de
+    hoje: antes da folga da abertura, em dia sem pregão ou com a barra de um
+    pregão anterior, quem responde é `defasagem`. Sem barra intradiária para
+    comparar, não há como julgar e a série passa.
+    """
+    local = agora.astimezone(calendario.BRT)
+    hoje = local.date()
+    if ultima_intradia is None or ultima_barra != hoje:
+        return None
+    if pregao_esperado(agora) != hoje:
+        return None
+    fechamento = datetime.combine(hoje, calendario.FECHAMENTO, tzinfo=calendario.BRT)
+    referencia = min(local, fechamento)
+    if referencia - ultima_intradia <= FOLGA_INTRADIA:
+        return None
+    hora = ultima_intradia.astimezone(calendario.BRT).strftime("%H:%M")
+    return (
+        f"terminal parado no pregão (última barra intradiária termina às {hora} "
+        f"BRT de {hoje.strftime('%d/%m/%Y')})"
+    )
+
+
+def _fim_ultima_intradia() -> datetime | None:
+    """Fim da última barra M15 do símbolo de referência (o Ibovespa), com fuso.
+
+    Um terminal parado congela todos os símbolos juntos; olhar um só, com o
+    cache de `barras`, custa um pedido a cada `TTL_INTRADIA` em vez de um por
+    símbolo da coleta.
+    """
+    simbolo = simbolo_mt5("^BVSP")
+    if not simbolo:
+        return None
+    try:
+        lista = barras(simbolo, TIMEFRAME_REFERENCIA)
+    except Mt5Indisponivel:
+        return None
+    if not lista:
+        return None
+    inicio = lista[-1]["hora"].replace(tzinfo=_fuso_servidor())
+    return inicio + timedelta(seconds=SEGUNDOS_TIMEFRAME[TIMEFRAME_REFERENCIA])
+
+
 def _pausar_servidor(motivo: str) -> None:
     """Falha do servidor inteiro (rede, chave): vale para todos os símbolos."""
     global _indisponivel_ate, _motivo_pausa
@@ -371,7 +426,13 @@ def _baixar_barras(simbolo: str, timeframe: str, quantidade: int) -> list[dict]:
         raise Mt5Indisponivel(f"barras ilegíveis para {simbolo}")
     lidas.sort(key=lambda x: x["hora"])
     if timeframe == "D1" and CONFERIR_DEFASAGEM:
-        defasada = defasagem(lidas[-1]["hora"].date(), _agora())
+        ultima = lidas[-1]["hora"].date()
+        momento = _agora()
+        defasada = defasagem(ultima, momento)
+        if defasada is None and ultima == momento.astimezone(calendario.BRT).date():
+            # A barra do dia existe, mas o terminal pode ter parado depois de
+            # abri-la (auditoria de 01/12/2026).
+            defasada = parada_intradia(ultima, _fim_ultima_intradia(), momento)
         if defasada:
             # Terminal parado: a última barra diária é de um pregão anterior.
             # Servir isso como cotação do dia mostra o fechamento de ontem
@@ -382,7 +443,7 @@ def _baixar_barras(simbolo: str, timeframe: str, quantidade: int) -> list[dict]:
                 _simbolos_falhos[(simbolo, timeframe)] = (agora + PAUSA_SIMBOLO, motivo)
             registro_fontes.falha(registro_fontes.MT5, motivo, grave=False)
             logger.warning(
-                "MT5 com barra diária defasada (%s); usando outras fontes", motivo
+                "MT5 com série diária recusada (%s); usando outras fontes", motivo
             )
             raise Mt5Indisponivel(motivo)
     registro_fontes.sucesso(registro_fontes.MT5)

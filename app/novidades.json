@@ -1,5 +1,12 @@
 [
   {
+    "data": "2026-12-02",
+    "tipo": "correcao",
+    "texto": "Quando a fonte principal de cotações para de atualizar no meio do pregão, o card do Ibovespa passa a usar a fonte reserva em vez de repetir a cotação congelada, e a página Sistema mostra o motivo.",
+    "onde": {"aba": "visao-geral", "aba_nome": "Visão Geral", "painel": "Ibovespa hoje"},
+    "pr": "#1089"
+  },
+  {
     "data": "2026-11-30",
     "tipo": "novidade",
     "texto": "A página Sistema mostra quanto tempo as páginas principais do painel estão levando para abrir e avisa quando alguma passa de 20 segundos.",

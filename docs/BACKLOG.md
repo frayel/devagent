@@ -11,8 +11,6 @@ Uma lista só, em ordem de prioridade. Consolidada em 15/11/2026 a partir de 318
 
 ## Correções (prioridade sobre qualquer feature)
 
-- **O MT5 parado no meio do pregão passa como cotação do dia (01/12/2026).** O terminal parou de atualizar por volta das 13h30 BRT; como a barra D1 do dia já existia, `mt5.defasagem` (que só compara a data da última barra diária com `pregao_esperado`) aceitou a série, e o card do Ibovespa mostrou até depois do fechamento 176.407 (−1,09%) contra 174.680 (−2,06%) do Yahoo. A auditoria reprovou `ibov.variacao_confere_com_fonte` e `sistema.coerencia`; o `/sistema` não acusou nada. Corrigir em `app/collectors/mt5.py`: durante o pregão (e até o fechamento), recusar a série D1 cuja barra intradiária mais recente do símbolo (por exemplo a última M15, já servida por `barras`) é mais velha que uma folga fixa, com o motivo no item *MetaTrader 5* do `/sistema`, como a recusa do fix de 26/11 (`tests/test_mt5_defasagem.py`, relógio fixo). Regressão com barras de fixture: D1 do dia presente e última M15 às 13h30, relógio às 18h → recusa e segue ao Yahoo.
-
 ## Fila
 
 | # | Gaveta | Ideia | Pergunta e evidência | Esforço |
