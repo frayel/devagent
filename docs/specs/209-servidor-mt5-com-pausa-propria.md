@@ -6,6 +6,7 @@ esforco: P
 gaveta: saúde técnica
 aceite: tests/test_aceite_209.py
 origem: A pausa de 2 s vale para o nosso servidor MT5?
+revisada: 2026-12-02
 ---
 
 ## Problema
@@ -19,7 +20,7 @@ Por que é o `highlights` quem paga: em `_coletar` (`app/agendador.py`) ele é o
 - `_enforce_rate_limit` faz cada uma esperar até 2,0 s depois da anterior: 29 intervalos × 2,0 s = **58 s** de espera, mais a latência da primeira, ≈ **60 s** (o número medido);
 - com 0,5 s entre pedidos: 29 × 0,5 s = **14,5 s** se a mt5api responde em menos de 0,5 s; se a resposta demora mais que a pausa, o tempo passa a ser a soma das latências, e a pausa deixa de contar.
 
-São até ~45 s a menos por rodada, ~27% dos 2,8 min, só no `highlights`. A pausa da mt5api não protege nenhum terceiro: o terminal é do projeto e responde a um único cliente, este painel.
+São até 58 − 14,5 = **43,5 s** a menos por rodada, ~26% dos 2,8 min (168 s), só no `highlights`. A pausa da mt5api não protege nenhum terceiro: o terminal é do projeto e responde a um único cliente, este painel.
 
 ## Comportamento esperado
 Nada muda na tela nem em `/api/snapshot`. Muda a espera entre pedidos ao servidor MT5:
@@ -39,15 +40,16 @@ As mesmas de hoje: mt5api (`GET {MT5_API_URL}/rates/from-pos`) como preferencial
 - Tempo de espera do `highlights` com o MT5 atendendo as 30 ações e latência desprezível: 29 × 0,5 = 14,5 s (hoje 29 × 2,0 = 58 s).
 
 ## Critérios de aceite
-Em `tests/test_aceite_209.py`, com `devagent.aceite.exigir_spec_done("209")`, sem internet (respx) e com `time.time`/`time.sleep` substituídos por um relógio falso:
+Em `tests/test_aceite_209.py`, com `devagent.aceite.exigir_spec_done("209")`, sem internet (respx) e com `time.time`/`time.sleep` substituídos por um relógio falso. Cada teste começa com `utils._last_request_time` vazio (e `utils._request_counter` zerado), para um pedido de outro teste não contar como "anterior":
 
 - [ ] **O MT5 espera 0,5 s.** Com o MT5 configurado (`MT5_API_URL` de teste), duas chamadas seguidas de `mt5._baixar_barras` para símbolos diferentes, a segunda 0,2 s depois da primeira no relógio falso, fazem o sono total ser 0,3 s (hoje seria 1,8 s).
-- [ ] **O Yahoo continua com 2 s.** Duas chamadas de `fetch_with_retry` para uma URL de `query1.finance.yahoo.com` (MT5 não configurado, Yahoo mockado), a segunda 0,2 s depois da primeira, fazem o sono total ser 1,8 s.
+- [ ] **O Yahoo continua com 2 s.** Duas chamadas de `fetch_with_retry` para uma URL de `query2.finance.yahoo.com` (MT5 não configurado, Yahoo mockado), a segunda 0,2 s depois da primeira, fazem o sono total ser 1,8 s. A URL é de `query2` de propósito: duas URLs de `query1` seguidas são divididas entre `query1` e `query2` pelo contador de `fetch_with_retry` (hoje e depois da spec 208), caem em domínios diferentes e não dormiriam, sem provar nada sobre o `MIN_DELAY`.
 - [ ] **Domínios independentes.** Um pedido ao MT5 seguido, 0,2 s depois, de um pedido ao Yahoo não dorme (nenhum pedido anterior ao Yahoo).
 - [ ] **30 ações, ≤ 15 s de espera.** `highlights.fetch_yfinance` com as 30 ações de `TICKERS`, o MT5 de teste respondendo barras diárias de fixture sem variação acima de `OUTLIER_VARIACAO_DIA` (para não acionar a segunda fonte da spec 135) e cada resposta instantânea no relógio falso, faz 30 chamadas a `/rates/from-pos`, soma no máximo 15 s de sono (hoje 58 s), e o Yahoo mockado não recebe nenhum pedido.
 - [ ] **A constante é uma só e é zerável.** `mt5.INTERVALO == 0.5`, e com `monkeypatch.setattr(mt5, "INTERVALO", 0.0)` as mesmas duas chamadas do primeiro critério não dormem.
 - [ ] **A regra escrita mudou.** O `PRODUTO.md` e `docs/context/fontes-de-dados.md` citam o número do ADR novo, e o arquivo do ADR existe em `docs/decisions/` (busca no texto dos arquivos).
-- [ ] `tests/test_collectors_utils.py`, `tests/test_mt5.py` e `tests/test_mt5_defasagem.py` continuam passando. As fixtures `mt5_ligado` e equivalentes, que hoje zeram só `utils.MIN_DELAY`, podem passar a zerar também `mt5.INTERVALO`; nenhuma afirmação dos testes muda.
+- [ ] `tests/test_collectors_utils.py`, `tests/test_mt5.py` e `tests/test_mt5_defasagem.py` continuam passando, e nenhuma afirmação dos testes muda. Os testes que ligam o MT5 (`MT5_API_URL`) e zeram só `utils.MIN_DELAY` passam a zerar também `mt5.INTERVALO`, senão cada chamada ao MT5 dorme 0,5 s de verdade: `tests/test_mt5.py` (fixture `mt5_ligado`), `tests/test_mt5_defasagem.py`, `tests/test_concentracao_ordens.py`, `tests/test_aceite_134.py` e `tests/test_aceite_136.py` (medido com `grep -rl "MT5_API_URL" tests` cruzado com `MIN_DELAY` em 02/12/2026).
+- [ ] Os testes que trocam `_enforce_rate_limit` por um dublê de um argumento (`lambda dominio: None` em `tests/yahoo_falso.py`, `tests/test_aceite_174a.py`, `tests/test_scanner_capitulacao.py` e `tests/test_sistema.py`) continuam passando. Nenhum deles liga o MT5 hoje; se algum passar a ligar, o dublê precisa aceitar `intervalo` (`lambda dominio, intervalo=None: None`), porque `mt5._baixar_barras` importa a função no momento da chamada e recebe o dublê.
 
 ## Invariantes de produção
 - No `/sistema`, item *Duração da coleta*: o `highlights` cai para no máximo 40 s numa rodada em que o MetaTrader 5 atende as 30 ações (antes, 60 s em 02/12/2026).
