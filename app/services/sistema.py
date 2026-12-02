@@ -88,6 +88,12 @@ class Item:
         ):
             self.causa = "fonte indisponível ou recusando a chave (rede)"
             self.acao = "aguardar, ou conferir a chave no Render"
+        elif "agendamentos não rodaram" in texto:
+            self.causa = "o GitHub descartou execuções agendadas"
+            self.acao = (
+                "disparar o workflow também por outro evento (workflow_run de um "
+                "workflow que roda), sem depender só do cron"
+            )
         elif "abrir conexão com o postgres leva" in texto:
             self.causa = "conexão lenta com o banco (endereço externo ou outra região)"
             self.acao = (
@@ -950,6 +956,13 @@ def _runs_do(github: dict[str, Any], caminho: str) -> list[dict[str, Any]]:
     return sorted(runs, key=lambda r: r["criado_em"] or "", reverse=True)
 
 
+# O workflow que lê esta página e abre a issue `sistema-com-problema`. Se os
+# agendamentos dele somem, nenhum problema vira issue: a falha do vigia é
+# Problema na hora, não Atenção à espera de 24 h (19 agendamentos perdidos em
+# 01/12 ficaram em Atenção e nada foi aberto).
+VIGIA_DA_SAUDE = "auditoria-producao.yml"
+
+
 def verificar_workflows(github: dict[str, Any], agora: datetime) -> list[Item]:
     itens = []
     for wf in github.get("workflows", []):
@@ -992,8 +1005,14 @@ def verificar_workflows(github: dict[str, Any], agora: datetime) -> list[Item]:
                     f"({conclusao(agendado['conclusao'] or agendado['status'])})."
                 )
             if perdidos >= 3:
-                nivel = _pior([nivel, ATENCAO])
+                vigia = wf["arquivo"] == VIGIA_DA_SAUDE
+                nivel = _pior([nivel, PROBLEMA if vigia else ATENCAO])
                 partes.append(f"{perdidos} agendamentos não rodaram")
+                if vigia:
+                    detalhe.append(
+                        "É este workflow que abre a issue de saúde: sem os "
+                        "agendamentos, só roda quando um deploy o dispara."
+                    )
             if agendado and agendado["conclusao"] == "failure":
                 nivel = PROBLEMA
         itens.append(

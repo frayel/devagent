@@ -285,24 +285,38 @@ def test_cron_de_reserva_do_jules_nao_acusa_agendamento_perdido():
     assert [i.nome for i in s.verificar_workflows(github, AGORA)] == []
 
 
-def test_agendamentos_descartados_pelo_github_pedem_atencao():
-    aud = ".github/workflows/auditoria-producao.yml"
-    antigo = _run(aud, "schedule", "success", timedelta(days=4))
-    github = _github(
+def _workflow_sem_agendamentos(arquivo: str, nome: str):
+    caminho = f".github/workflows/{arquivo}"
+    antigo = _run(caminho, "schedule", "success", timedelta(days=4))
+    return _github(
         workflows=[
             {
-                "arquivo": "auditoria-producao.yml",
-                "caminho": aud,
-                "nome": "Auditoria de produção",
+                "arquivo": arquivo,
+                "caminho": caminho,
+                "nome": nome,
                 "crons": ["7,37 13-21 * * 1-5"],
             }
         ],
-        runs=[_run(aud, "workflow_dispatch", "success", timedelta(minutes=30))],
-        ultimo_agendado={aud: antigo},
+        runs=[_run(caminho, "workflow_dispatch", "success", timedelta(minutes=30))],
+        ultimo_agendado={caminho: antigo},
     )
+
+
+def test_agendamentos_descartados_pelo_github_pedem_atencao():
+    github = _workflow_sem_agendamentos("auditoria-achados.yml", "Achados da auditoria")
     item = s.verificar_workflows(github, AGORA)[0]
     assert item.nivel == s.ATENCAO
     assert "agendamentos não rodaram" in item.resumo
+    assert item.causa == "o GitHub descartou execuções agendadas"
+
+
+def test_vigia_da_saude_sem_agendamentos_e_problema_na_hora():
+    # 01/12: a auditoria de produção perdeu 19 agendamentos, a página disse
+    # Atenção e a issue de saúde, que é ela quem abre, nunca saiu.
+    github = _workflow_sem_agendamentos(s.VIGIA_DA_SAUDE, "Auditoria de produção")
+    item = s.verificar_workflows(github, AGORA)[0]
+    assert item.nivel == s.PROBLEMA
+    assert "issue de saúde" in item.detalhe
 
 
 def test_issues_e_prs_que_pedem_acao():
