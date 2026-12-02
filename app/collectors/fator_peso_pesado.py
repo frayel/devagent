@@ -70,9 +70,8 @@ def collect_and_save() -> bool:
         # Fetch individual tickers
         contrib_pts = 0.0
         details = {}
-        for idx, (ticker, weight) in enumerate(TICKERS_PESO.items()):
-            subdomain = "query1" if idx % 2 == 0 else "query2"
-            url = f"https://{subdomain}.finance.yahoo.com/v8/finance/chart/{ticker}?range=1d&interval=1d"
+        for ticker, weight in TICKERS_PESO.items():
+            url = f"https://query1.finance.yahoo.com/v8/finance/chart/{ticker}?range=1d&interval=1d"
             try:
                 resp = fetch_with_retry(url, timeout=10.0)
                 data = _parse_chart(resp.json())

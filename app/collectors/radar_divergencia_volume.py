@@ -17,10 +17,9 @@ def fetch_yfinance() -> RadarDivergenciaVolumeData | None:
     successful_fetches = 0
 
     with httpx.Client(timeout=10.0) as client:
-        for i, ticker in enumerate(TICKERS):
+        for ticker in TICKERS:
             symbol = f"{ticker}.SA"
-            subdomain = "query1" if i % 2 == 0 else "query2"
-            url = f"https://{subdomain}.finance.yahoo.com/v8/finance/chart/{symbol}?range=5d&interval=1d"
+            url = f"https://query1.finance.yahoo.com/v8/finance/chart/{symbol}?range=5d&interval=1d"
             try:
                 response = fetch_with_retry(url, client=client)
                 data = response.json()

@@ -60,9 +60,8 @@ def buscar_cesta(
 ) -> dict[str, mare.SerieAcao]:
     """Séries da cesta; `url_cesta` muda o período (o histórico pede `range=2y`)."""
     series: dict[str, mare.SerieAcao] = {}
-    for i, ticker in enumerate(TICKERS):
-        domain = "query1" if i % 2 == 0 else "query2"
-        url = url_cesta.format(domain=domain, simbolo=f"{ticker}.SA")
+    for ticker in TICKERS:
+        url = url_cesta.format(domain="query1", simbolo=f"{ticker}.SA")
         try:
             dados = fetch_with_retry(url, client=client).json()
         except (httpx.HTTPError, ValueError) as e:

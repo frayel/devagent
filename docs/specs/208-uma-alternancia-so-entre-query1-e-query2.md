@@ -1,7 +1,7 @@
 ---
 id: 208
 titulo: Uma alternância só entre query1 e query2 do Yahoo
-status: ready
+status: done
 esforco: P
 gaveta: saúde técnica
 aceite: tests/test_aceite_208.py
