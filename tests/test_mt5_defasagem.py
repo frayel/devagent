@@ -9,6 +9,7 @@ coleta segue para o Yahoo.
 """
 
 from datetime import date, datetime, timedelta, timezone
+from typing import Any
 
 import httpx
 import pytest
@@ -63,6 +64,40 @@ def barras_ate(ultimo: date, n: int = 30) -> list[dict]:
     ]
 
 
+def barras_m15(dia: date, ate: str, desde: str = "10:00") -> list[dict]:
+    """Barras M15 do dia no relógio do servidor (BRT), de `desde` até `ate`."""
+    inicio = datetime.combine(dia, datetime.strptime(desde, "%H:%M").time())
+    fim = datetime.combine(dia, datetime.strptime(ate, "%H:%M").time())
+    lista = []
+    hora = inicio
+    while hora <= fim:
+        lista.append(
+            {
+                "time": hora.isoformat(),
+                "open": 176400.0,
+                "high": 176410.0,
+                "low": 176390.0,
+                "close": 176407.0,
+                "tick_volume": 10,
+                "real_volume": 1000,
+            }
+        )
+        hora += timedelta(minutes=15)
+    return lista
+
+
+def servidor(diarias: list[dict], m15: list[dict]):
+    """Rota da mt5api que responde conforme o timeframe pedido."""
+
+    def responder(request: httpx.Request) -> httpx.Response:
+        dados: list[dict[str, Any]] = (
+            m15 if request.url.params.get("timeframe") == "M15" else diarias
+        )
+        return httpx.Response(200, json={"data": dados})
+
+    return respx.get(RATES).mock(side_effect=responder)
+
+
 @pytest.mark.parametrize(
     "agora, esperado",
     [
@@ -114,9 +149,7 @@ def test_barra_de_ontem_com_pregao_aberto_vai_para_o_yahoo(mt5_ligado, monkeypat
 @respx.mock
 def test_barra_do_dia_continua_no_mt5(mt5_ligado, monkeypatch):
     relogio(monkeypatch, em(26, 12, 5))
-    respx.get(RATES).mock(
-        return_value=httpx.Response(200, json={"data": barras_ate(date(2026, 11, 26))})
-    )
+    servidor(barras_ate(date(2026, 11, 26)), barras_m15(date(2026, 11, 26), "11:45"))
     yahoo = respx.get(url__regex=r"https://query[12]\.finance\.yahoo\.com.*")
 
     resp = fetch_with_retry(URL_IBOV)
@@ -187,3 +220,107 @@ def test_ibovespa_com_mt5_parado_grava_o_valor_do_yahoo(mt5_ligado, monkeypatch)
     assert dado is not None
     assert dado.current_price == pytest.approx(173450.1)
     assert dado.fonte != "mt5"
+
+
+# --------------------------------------------------------------------------
+# Terminal parado no meio do pregão (auditoria de 01/12/2026)
+#
+# O terminal parou de atualizar por volta das 13h30 BRT. A barra D1 do dia já
+# existia, então `defasagem` aceitava a série, e o card do Ibovespa mostrou até
+# depois do fechamento 176.407 (-1,09%) contra 174.680 (-2,06%) do Yahoo.
+# --------------------------------------------------------------------------
+
+
+def fim(dia: int, hora: int, minuto: int = 0) -> datetime:
+    return em(dia, hora, minuto, mes=12)
+
+
+@pytest.mark.parametrize(
+    "ultima_intradia, agora, recusa",
+    [
+        (fim(1, 13, 45), fim(1, 18, 0), True),  # o caso de 01/12
+        (fim(1, 13, 45), fim(1, 14, 15), False),  # 30 min: dentro da folga
+        (fim(1, 13, 45), fim(1, 14, 16), True),  # passou da folga
+        (fim(1, 17, 0), fim(1, 22, 0), False),  # foi até o fechamento
+        (fim(1, 16, 30), fim(1, 22, 0), False),  # 30 min antes do fechamento
+        (fim(1, 16, 15), fim(1, 22, 0), True),  # parou antes do fim do pregão
+        (None, fim(1, 18, 0), False),  # sem barra intradiária: não há como julgar
+        (fim(1, 9, 0), fim(1, 10, 10), False),  # antes da folga da abertura
+    ],
+)
+def test_parada_intradia(ultima_intradia, agora, recusa):
+    motivo = mt5.parada_intradia(date(2026, 12, 1), ultima_intradia, agora)
+    assert (motivo is not None) is recusa
+
+
+def test_parada_intradia_texto_e_outro_dia():
+    assert mt5.parada_intradia(date(2026, 12, 1), fim(1, 13, 45), fim(1, 18, 0)) == (
+        "terminal parado no pregão (última barra intradiária termina às 13:45 "
+        "BRT de 01/12/2026)"
+    )
+    # Barra diária de um pregão anterior é com `defasagem`, não com esta regra.
+    assert (
+        mt5.parada_intradia(date(2026, 11, 30), fim(1, 13, 45), fim(1, 18, 0)) is None
+    )
+    # Sábado: a série de sexta não é julgada pela barra intradiária.
+    assert mt5.parada_intradia(date(2026, 12, 5), fim(5, 9, 0), fim(5, 18, 0)) is None
+
+
+@respx.mock
+def test_terminal_parado_as_13h30_vai_para_o_yahoo(mt5_ligado, monkeypatch):
+    relogio(monkeypatch, fim(1, 18, 0))
+    rota = servidor(
+        barras_ate(date(2026, 12, 1)), barras_m15(date(2026, 12, 1), "13:30")
+    )
+    yahoo = respx.get(url__regex=r"https://query[12]\.finance\.yahoo\.com.*").mock(
+        return_value=httpx.Response(200, json={"chart": {"result": [], "error": None}})
+    )
+
+    resp = fetch_with_retry(URL_IBOV)
+
+    assert yahoo.called
+    assert resp.headers.get("X-Fonte") != "mt5"
+    fonte = registro_fontes.fontes()[registro_fontes.MT5]
+    assert "terminal parado no pregão" in (fonte.ultimo_erro or "")
+    assert "13:45" in (fonte.ultimo_erro or "")
+    assert fonte.graves[-1] is False
+
+    # O símbolo fica em pausa: a rodada seguinte não pede as barras de novo.
+    chamadas = rota.call_count
+    mt5._cache.clear()
+    fetch_with_retry(URL_IBOV)
+    timeframes = [c.request.url.params.get("timeframe") for c in rota.calls]
+    assert timeframes[chamadas:].count("D1") == 0
+
+
+@respx.mock
+def test_terminal_em_dia_apos_o_fechamento_continua_no_mt5(mt5_ligado, monkeypatch):
+    relogio(monkeypatch, fim(1, 18, 0))
+    servidor(barras_ate(date(2026, 12, 1)), barras_m15(date(2026, 12, 1), "16:45"))
+    yahoo = respx.get(url__regex=r"https://query[12]\.finance\.yahoo\.com.*")
+
+    resp = fetch_with_retry(URL_IBOV)
+
+    assert not yahoo.called
+    assert resp.headers["X-Fonte"] == "mt5"
+
+
+@respx.mock
+def test_referencia_intradia_e_pedida_uma_vez_para_varios_simbolos(
+    mt5_ligado, monkeypatch
+):
+    """O Ibovespa em M15 serve de termômetro do terminal, com o cache curto."""
+    relogio(monkeypatch, fim(1, 12, 0))
+    rota = servidor(
+        barras_ate(date(2026, 12, 1)), barras_m15(date(2026, 12, 1), "11:45")
+    )
+
+    for simbolo in ("PETR4", "VALE3", "ITUB4"):
+        mt5.barras(simbolo, "D1")
+
+    pedidos = [
+        (c.request.url.params.get("symbol"), c.request.url.params.get("timeframe"))
+        for c in rota.calls
+    ]
+    assert pedidos.count(("IBOV", "M15")) == 1
+    assert len(pedidos) == 4
