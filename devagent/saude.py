@@ -14,8 +14,10 @@ núcleo não sabe o que cada item significa: só lê o nível. Contrato mínimo:
            "cura": "entrega",        # opcional: o item some quando a raia
                                      # de desenvolvimento entrega na main
            "desde": "2026-01-01T00:00:00+00:00",  # opcional: aberto desde
-           "envelhece": false}       # opcional (padrão true): false impede
+           "envelhece": false,       # opcional (padrão true): false impede
                                      # que a atenção vire problema em 24 h
+           "investigar": true}       # opcional: atenção sem causa conhecida;
+                                     # vira a issue `sistema-a-investigar`
         ]
       }
     }
@@ -33,6 +35,8 @@ Uso:
     python -m devagent.saude --json             # o JSON lido
     python -m devagent.saude --issue corpo.md   # escreve o corpo da issue e
                                                 # imprime a chave dos problemas
+    python -m devagent.saude --investigacao corpo.md  # idem para as atenções
+                                                # sem causa conhecida (ADR 034)
 
 Código de saída: 0 sem problema · 1 com problema · 3 sem configuração,
 fora do ar ou sem permissão. Só usa a biblioteca padrão.
@@ -55,6 +59,7 @@ from typing import Any
 from devagent.config import CONFIG, PROJETO
 
 LABEL = "sistema-com-problema"
+LABEL_INVESTIGAR = "sistema-a-investigar"
 MARCA = "<!-- saude: {chave} -->"
 
 
@@ -197,13 +202,59 @@ def resumo(dados: dict[str, Any]) -> str:
     return "\n".join(linhas)
 
 
+def a_investigar(dados: dict[str, Any]) -> list[dict[str, Any]]:
+    """Atenções que o produto marcou com `investigar`: sem causa conhecida.
+
+    A atenção que já envelheceu para problema fica fora: está na issue de
+    problemas. Estas não travam o ciclo, mas pedem alguém que leia o detalhe
+    (ADR 034): a página dizia "abrir issue" e ninguém abria.
+    """
+    return [p for p in pendentes(dados, "atencao") if p.get("investigar")]
+
+
+def _chave_de(itens: list[dict[str, Any]]) -> str:
+    nomes = sorted(f"{p.get('grupo', '')}/{p.get('nome', '')}" for p in itens)
+    return hashlib.sha1("\n".join(nomes).encode()).hexdigest()[:12] if nomes else ""
+
+
 def chave(dados: dict[str, Any]) -> str:
     """Identifica o conjunto de problemas (não o texto, que muda a cada leitura)."""
-    nomes = sorted(
-        f"{p.get('grupo', '')}/{p.get('nome', '')}"
-        for p in pendentes(dados, "problema")
+    return _chave_de(pendentes(dados, "problema"))
+
+
+def chave_investigacao(dados: dict[str, Any]) -> str:
+    return _chave_de(a_investigar(dados))
+
+
+def _item_da_issue(p: dict[str, Any]) -> str:
+    return (
+        f"- **{p.get('grupo', '')} · {p.get('nome', '')}**: {p.get('resumo', '')}"
+        + (f"\n  (desde {p['desde']})" if p.get("desde") else "")
+        + (f"\n  {p['detalhe']}" if p.get("detalhe") else "")
+        + (f"\n  {p['link']}" if p.get("link") else "")
     )
-    return hashlib.sha1("\n".join(nomes).encode()).hexdigest()[:12] if nomes else ""
+
+
+def corpo_da_investigacao(dados: dict[str, Any], endereco: str) -> str:
+    itens = a_investigar(dados)
+    return "\n".join(
+        [
+            f"A página de saúde de produção ({endereco}) tem {len(itens)} "
+            "atenção(ões) sem causa conhecida.",
+            "",
+            "## Atenções a investigar",
+            *[_item_da_issue(p) for p in itens],
+            "",
+            "Não trava o ciclo: entra na fila de issues do Passo 6 de "
+            "devagent/CICLO.md, antes de qualquer feature nova. Para cada item, "
+            "ache a causa. Se é defeito, corrija num PR `fix:`; se é comportamento "
+            "esperado, ensine a página a classificá-lo (causa e ação próprias) para "
+            "que ele deixe de pedir investigação. O workflow atualiza esta issue a "
+            "cada verificação e a fecha quando nenhuma atenção pede investigação.",
+            "",
+            MARCA.format(chave=chave_investigacao(dados)),
+        ]
+    )
 
 
 def corpo_da_issue(dados: dict[str, Any], endereco: str) -> str:
@@ -213,13 +264,7 @@ def corpo_da_issue(dados: dict[str, Any], endereco: str) -> str:
         f"A página de saúde de produção ({endereco}) acusa {len(problemas)} problema(s).",
         "",
         "## Problemas",
-        *[
-            f"- **{p.get('grupo', '')} · {p.get('nome', '')}**: {p.get('resumo', '')}"
-            + (f"\n  (desde {p['desde']})" if p.get("desde") else "")
-            + (f"\n  {p['detalhe']}" if p.get("detalhe") else "")
-            + (f"\n  {p['link']}" if p.get("link") else "")
-            for p in problemas
-        ],
+        *[_item_da_issue(p) for p in problemas],
     ]
     if atencoes:
         partes += [
@@ -244,6 +289,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--json", action="store_true")
     parser.add_argument("--issue", metavar="ARQUIVO")
+    parser.add_argument("--investigacao", metavar="ARQUIVO")
     parser.add_argument("--espera", type=float, default=120)
     args = parser.parse_args(argv)
     try:
@@ -257,6 +303,10 @@ def main(argv: list[str] | None = None) -> int:
         with open(args.issue, "w", encoding="utf-8") as f:
             f.write(corpo_da_issue(dados, url()))
         print(chave(dados))
+    elif args.investigacao:
+        with open(args.investigacao, "w", encoding="utf-8") as f:
+            f.write(corpo_da_investigacao(dados, url()))
+        print(chave_investigacao(dados))
     else:
         print(resumo(dados))
     return 1 if pendentes(dados, "problema") else 0

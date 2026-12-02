@@ -106,6 +106,39 @@ def test_chave_muda_com_os_problemas_e_nao_com_o_texto():
     assert saude.chave(sem_problema) == ""
 
 
+def test_atencao_sem_causa_vira_issue_a_investigar(tmp_path, monkeypatch, capsys):
+    from datetime import datetime, timezone, timedelta
+
+    velho = (datetime.now(timezone.utc) - timedelta(hours=30)).isoformat()
+    dados = {
+        "geral": {
+            "pendentes": [
+                {"nivel": "atencao", "grupo": "G", "nome": "A", "investigar": True},
+                {"nivel": "atencao", "grupo": "G", "nome": "B"},
+                # Envelheceu para problema: já está na issue de problemas.
+                {
+                    "nivel": "atencao",
+                    "grupo": "G",
+                    "nome": "C",
+                    "investigar": True,
+                    "desde": velho,
+                },
+            ]
+        }
+    }
+    assert [p["nome"] for p in saude.a_investigar(dados)] == ["A"]
+    corpo = saude.corpo_da_investigacao(dados, "https://x")
+    assert "**G · A**" in corpo and "G · B" not in corpo
+    assert f"<!-- saude: {saude.chave_investigacao(dados)} -->" in corpo
+
+    monkeypatch.setattr(saude, "ler", lambda espera: dados)
+    arquivo = tmp_path / "investigar.md"
+    saude.main(["--investigacao", str(arquivo)])
+    assert capsys.readouterr().out.strip() == saude.chave_investigacao(dados)
+    assert "Atenções a investigar" in arquivo.read_text(encoding="utf-8")
+    assert saude.chave_investigacao(PAGINA) == ""
+
+
 def test_main_sai_com_1_quando_ha_problema(monkeypatch, capsys):
     monkeypatch.setattr(saude, "ler", lambda espera: PAGINA)
     assert saude.main([]) == 1
