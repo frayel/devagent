@@ -815,3 +815,12 @@ def test_desde_do_alerta_aparece_na_hora_de_brasilia():
     for item in alertas:
         assert item["resumo"].startswith("(desde 16/11 07:48) ")
         assert item["desde"] == desde
+
+
+def test_so_a_atencao_sem_causa_pede_investigacao():
+    # ADR 034 do núcleo: a página dizia "abrir issue" e ninguém abria.
+    assert s.Item("X", s.ATENCAO, "algo estranho").investigar
+    medida = s.Item("Y", s.ATENCAO, "algo estranho", envelhece=False)
+    assert not medida.investigar and medida.causa == "medida de manutenção"
+    assert not s.Item("Z", s.ATENCAO, "HTTP 503").investigar
+    assert not s.Item("W", s.OK, "tudo certo").investigar

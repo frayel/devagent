@@ -143,6 +143,13 @@ jobs:
           code=$?
           echo "code=$code" >> "$GITHUB_OUTPUT"
           echo "chave=$chave" >> "$GITHUB_OUTPUT"
+          # Atenções sem causa conhecida (ADR 034): uma issue à parte, que não
+          # trava o ciclo. Só com a página lida (código 0 ou 1).
+          if [ "$code" = "0" ] || [ "$code" = "1" ]; then
+            investigar=$(python3 -m devagent.saude --espera 0 --investigacao investigar.md)
+            echo "lida=1" >> "$GITHUB_OUTPUT"
+            echo "investigar=$investigar" >> "$GITHUB_OUTPUT"
+          fi
           python3 -m devagent.saude --espera 0 >> "$GITHUB_STEP_SUMMARY" 2>&1 || true
           if [ "$code" = "3" ]; then
             echo "::warning::Página de saúde indisponível. Se ela pede senha, crie o secret SAUDE_SENHA."
@@ -178,4 +185,34 @@ jobs:
         run: |
           for n in $(gh issue list --label sistema-com-problema --state open --json number -q '.[].number'); do
             gh issue close "$n" --comment "A página de saúde não acusa mais problema."
+          done
+
+      # A página dizia "ver o detalhe e abrir issue" e ninguém abria (ADR 034).
+      - name: Abrir ou atualizar issue das atenções a investigar
+        if: steps.saude.outputs.lida == '1' && steps.saude.outputs.investigar != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CHAVE: ${{ steps.saude.outputs.investigar }}
+        run: |
+          gh label create sistema-a-investigar --color FBCA04 \
+            --description "A página de saúde tem atenção sem causa conhecida" 2>/dev/null || true
+          existing=$(gh issue list --label sistema-a-investigar --state open --json number -q '.[0].number // empty')
+          if [ -z "$existing" ]; then
+            gh issue create --title "Saúde de produção: atenção sem causa conhecida" \
+              --label sistema-a-investigar --body-file investigar.md
+            exit 0
+          fi
+          anterior=$(gh issue view "$existing" --json body -q .body | sed -n 's/.*<!-- saude: \([0-9a-f]*\) -->.*/\1/p')
+          gh issue edit "$existing" --body-file investigar.md
+          if [ "$anterior" != "$CHAVE" ]; then
+            gh issue comment "$existing" --body "As atenções a investigar mudaram. A descrição da issue foi atualizada."
+          fi
+
+      - name: Fechar issue das atenções se nenhuma pede investigação
+        if: steps.saude.outputs.lida == '1' && steps.saude.outputs.investigar == ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          for n in $(gh issue list --label sistema-a-investigar --state open --json number -q '.[].number'); do
+            gh issue close "$n" --comment "Nenhuma atenção da página de saúde pede investigação."
           done

@@ -64,6 +64,9 @@ class Item:
     # False: a Atenção não vira Problema depois de 24 h aberta (devagent/saude.py).
     # Vale para medidas de manutenção e lacunas que o tempo não agrava.
     envelhece: bool = True
+    # True: atenção sem causa conhecida. O workflow de auditoria abre por ela a
+    # issue `sistema-a-investigar` (ADR 034 do núcleo, devagent/saude.py).
+    investigar: bool = False
 
     def __post_init__(self):
         texto = f"{self.resumo} {self.detalhe}".lower()
@@ -99,9 +102,14 @@ class Item:
             self.acao = (
                 "usar no DATABASE_URL o endereço interno do Postgres, na mesma região"
             )
+        elif self.nivel in (ATENCAO, PROBLEMA) and not self.envelhece:
+            # O produto já disse que é medida de manutenção, não defeito.
+            self.causa = "medida de manutenção"
+            self.acao = "usar na rodada de manutenção ou de poda"
         elif self.nivel in (ATENCAO, PROBLEMA):
             self.causa = "causa não classificada"
             self.acao = "ver o detalhe e abrir issue"
+            self.investigar = True
 
     @property
     def rotulo(self) -> str:
