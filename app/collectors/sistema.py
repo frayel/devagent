@@ -165,6 +165,9 @@ def _run(r: dict[str, Any]) -> dict[str, Any]:
         "criado_em": r.get("created_at"),
         "url": r.get("html_url"),
         "branch": r.get("head_branch"),
+        # Quem disparou: `github-actions[bot]` é outro workflow (o deploy-check
+        # dispara a auditoria depois de cada deploy), não uma pessoa.
+        "ator": ((r.get("triggering_actor") or r.get("actor")) or {}).get("login"),
     }
 
 

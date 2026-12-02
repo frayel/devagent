@@ -319,6 +319,38 @@ def test_vigia_da_saude_sem_agendamentos_e_problema_na_hora():
     assert "issue de saúde" in item.detalhe
 
 
+def test_auditoria_disparada_pelo_deploy_check_cobre_os_agendamentos():
+    # Issue #1082: o GitHub descartou 19 agendamentos da auditoria em 01/12,
+    # mas o deploy-check a disparava depois de cada deploy (workflow_dispatch
+    # do github-actions[bot]) e a página acusava problema mesmo assim.
+    github = _workflow_sem_agendamentos(s.VIGIA_DA_SAUDE, "Auditoria de produção")
+    github["runs"][0]["ator"] = "github-actions[bot]"
+    item = s.verificar_workflows(github, AGORA)[0]
+    assert item.nivel == s.OK
+    assert "não rodaram" not in item.resumo
+    # Disparo de uma pessoa continua sem contar.
+    github["runs"][0]["ator"] = "frayel"
+    item = s.verificar_workflows(github, AGORA)[0]
+    assert item.nivel == s.PROBLEMA
+    assert "agendamentos não rodaram" in item.resumo
+
+
+def test_coletor_guarda_quem_disparou_o_run():
+    from app.collectors.sistema import _run as run_da_api
+
+    r = run_da_api(
+        {
+            "event": "workflow_dispatch",
+            "path": ".github/workflows/auditoria-producao.yml@refs/heads/main",
+            "actor": {"login": "frayel"},
+            "triggering_actor": {"login": "github-actions[bot]"},
+        }
+    )
+    assert r["ator"] == "github-actions[bot]"
+    assert run_da_api({"actor": {"login": "x"}})["ator"] == "x"
+    assert run_da_api({})["ator"] is None
+
+
 def test_issues_e_prs_que_pedem_acao():
     github = _github(
         issues=[
