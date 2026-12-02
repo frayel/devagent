@@ -14,10 +14,10 @@ def test_rate_limiting_delay():
         patch("app.collectors.utils.time.sleep") as mock_sleep,
         patch("app.collectors.utils.time.time") as mock_time,
     ):
-        # Setup mock time to simulate calls
-        # Call 1: time.time() -> 10.0, _enforce_rate_limit sets last_request_time to 10.0
-        # Call 2: time.time() -> 11.0, elapsed = 1.0, sleeps for 1.0, then time.time() -> 12.0
-        mock_time.side_effect = [10.0, 10.0, 11.0, 12.0]
+        # Uma leitura de time.time() por pedido (spec 208: a reserva lê o relógio uma vez)
+        # Call 1: time.time() -> 10.0, reserva 10.0, não dorme
+        # Call 2: time.time() -> 11.0, reserva 12.0, dorme 1.0
+        mock_time.side_effect = [10.0, 11.0]
 
         mock_response = httpx.Response(
             200, request=httpx.Request("GET", "https://example.com/api")

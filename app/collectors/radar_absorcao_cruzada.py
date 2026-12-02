@@ -18,10 +18,9 @@ def fetch_yfinance() -> RadarAbsorcaoCruzadaData | None:
     successful_fetches = 0
 
     with httpx.Client(timeout=10.0) as client:
-        for i, symbol in enumerate(TICKERS):
+        for symbol in TICKERS:
             yf_symbol = f"{symbol}.SA"
-            subdomain = "query1" if i % 2 == 0 else "query2"
-            url = f"https://{subdomain}.finance.yahoo.com/v8/finance/chart/{yf_symbol}?range=5d&interval=15m"
+            url = f"https://query1.finance.yahoo.com/v8/finance/chart/{yf_symbol}?range=5d&interval=15m"
             try:
                 response = fetch_with_retry(url, client=client)
                 data = response.json()

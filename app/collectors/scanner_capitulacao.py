@@ -11,9 +11,8 @@ from app.collectors.utils import async_fetch_with_retry
 logger = logging.getLogger(__name__)
 
 
-async def fetch_ticker(client, ticker, semaphore, i):
-    subdomain = "query1" if i % 2 == 0 else "query2"
-    url = f"https://{subdomain}.finance.yahoo.com/v8/finance/chart/{ticker}.SA?interval=15m&range=2d"
+async def fetch_ticker(client, ticker, semaphore):
+    url = f"https://query1.finance.yahoo.com/v8/finance/chart/{ticker}.SA?interval=15m&range=2d"
 
     async with semaphore:
         try:
@@ -29,7 +28,7 @@ async def fetch_all():
         2
     )  # Limit concurrency to 2 to prevent 429 and blockages
     async with httpx.AsyncClient() as client:
-        tasks = [fetch_ticker(client, t, semaphore, i) for i, t in enumerate(TICKERS)]
+        tasks = [fetch_ticker(client, t, semaphore) for t in TICKERS]
         return await asyncio.gather(*tasks)
 
 

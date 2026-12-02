@@ -4,6 +4,7 @@ from datetime import datetime
 import os
 import time
 import re
+import threading
 from typing import Any
 from urllib.parse import urlparse
 import httpx
@@ -27,8 +28,10 @@ USER_AGENT = (
 )
 MIN_DELAY = 2.0  # 2 seconds per domain
 
-# Store the last request time per domain
+# Horário reservado do último pedido de cada domínio. Várias threads coletam ao
+# mesmo tempo (a rodada e as opiniões); a trava garante os 2 s entre elas (spec 208).
 _last_request_time: dict[str, float] = {}
+_trava_rate_limit = threading.Lock()
 
 
 def _get_domain(url: str) -> str:
@@ -36,17 +39,34 @@ def _get_domain(url: str) -> str:
 
 
 def _enforce_rate_limit(domain: str) -> None:
-    now = time.time()
-    last_time = _last_request_time.get(domain, 0.0)
-    elapsed = now - last_time
-    if elapsed < MIN_DELAY:
-        sleep_time = MIN_DELAY - elapsed
-        logger.debug(f"Rate limiting domain {domain}, sleeping for {sleep_time:.2f}s")
-        time.sleep(sleep_time)
-    _last_request_time[domain] = time.time()
+    """Reserva o próximo horário livre do domínio e dorme até ele, fora da trava."""
+    with _trava_rate_limit:
+        now = time.time()
+        reserva = max(now, _last_request_time.get(domain, 0.0) + MIN_DELAY)
+        _last_request_time[domain] = reserva
+    espera = reserva - now
+    if espera > 0:
+        logger.debug(f"Rate limiting domain {domain}, sleeping for {espera:.2f}s")
+        time.sleep(espera)
 
 
+# Uma alternância só entre query1 e query2 do Yahoo (spec 208): os coletores
+# escrevem sempre query1 e só pedido que vai mesmo ao Yahoo gira o contador.
 _request_counter: int = 0
+_trava_contador = threading.Lock()
+_QUERY1 = "query1.finance.yahoo.com"
+_QUERY2 = "query2.finance.yahoo.com"
+
+
+def _alternar_subdominio(url: str) -> str:
+    """Troca metade dos pedidos de query1 para query2; query2 escrito à mão passa direto."""
+    global _request_counter
+    if _QUERY1 not in url:
+        return url
+    with _trava_contador:
+        n = _request_counter
+        _request_counter += 1
+    return url.replace(_QUERY1, _QUERY2) if n % 2 == 1 else url
 
 
 def fetch_with_retry(
@@ -56,11 +76,6 @@ def fetch_with_retry(
     backoff_factor: float = 1.0,
     **kwargs,
 ) -> httpx.Response:
-    global _request_counter
-    if "query1.finance.yahoo.com" in url:
-        if _request_counter % 2 == 1:
-            url = url.replace("query1.finance.yahoo.com", "query2.finance.yahoo.com")
-        _request_counter += 1
     # O MetaTrader 5 é a fonte preferencial das URLs do Yahoo Finance: se ele
     # responder, o Yahoo nem é chamado (app/collectors/mt5.py).
     from app.collectors import mt5
@@ -69,6 +84,7 @@ def fetch_with_retry(
     if resposta_mt5 is not None:
         return resposta_mt5
 
+    url = _alternar_subdominio(url)
     domain = _get_domain(url)
     if "finance.yahoo.com" in domain:
         mt5.registrar_fonte(mt5.FONTE_YAHOO)
@@ -150,17 +166,13 @@ async def async_fetch_with_retry(
     backoff_factor: float = 1.0,
     **kwargs,
 ) -> httpx.Response:
-    global _request_counter
-    if "query1.finance.yahoo.com" in url:
-        if _request_counter % 2 == 1:
-            url = url.replace("query1.finance.yahoo.com", "query2.finance.yahoo.com")
-        _request_counter += 1
     from app.collectors import mt5
 
     resposta_mt5 = mt5.interceptar(url)
     if resposta_mt5 is not None:
         return resposta_mt5
 
+    url = _alternar_subdominio(url)
     domain = _get_domain(url)
     if "finance.yahoo.com" in domain:
         mt5.registrar_fonte(mt5.FONTE_YAHOO)

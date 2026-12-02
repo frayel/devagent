@@ -20,6 +20,9 @@ Problemas da página de saúde cuja causa está fora do repositório. Cada um tr
 A demora de cerca de 1,2 s para abrir conexão com o Postgres (issue #913) foi aceita pelo dono do produto em 16/11: o `/sistema` só a mostra no detalhe do item *Banco de dados*, sem Atenção.
 
 ## Implementado
+- [Saúde técnica] Spec 208 - Uma alternância só entre query1 e query2 do Yahoo:
+  - Os oito coletores que escolhiam o subdomínio pelo índice do ticker (`esforco_resultado`, `falso_rompimento`, `fator_peso_pesado`, `mare`, `radar_absorcao_cruzada`, `radar_divergencia_volume`, `radar_liquidez_abertura`, `scanner_capitulacao`) escrevem sempre `query1`; só `_alternar_subdominio` (`app/collectors/utils.py`) troca metade para `query2`, depois de `mt5.interceptar` devolver `None`. 30 ações vão 15/15 (antes 8/22).
+  - `_request_counter` e `_last_request_time` ganham trava; `_enforce_rate_limit` reserva o próximo horário livre do domínio dentro da trava e dorme fora dela. Aceite em `tests/test_aceite_208.py`.
 - [Saúde técnica] Spec 207 - As classes sem efeito e sem gancho saem dos templates:
   - 14 classes sem estilo e sem citação saem de `index.html`, `base.html`, `sistema.html` e `componentes.html`; `SEM_ESTILO_CONHECIDAS` (`tests/test_classes_com_estilo.py`) cai de 25 para 11, teto `<= 11`. Aceite em `tests/test_aceite_207.py`.
 - [Capacidade nova] Spec 206 - O /sistema acusa a página que demora a responder:
