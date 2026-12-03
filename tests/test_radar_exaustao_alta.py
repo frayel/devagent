@@ -2,6 +2,8 @@ import json
 from datetime import datetime, timezone
 from unittest.mock import patch
 
+import pytest
+
 from app.collectors import radar_exaustao_alta
 from app.database import ExaustaoAltaData
 
@@ -65,3 +67,46 @@ def test_collect_and_save(mock_save, mock_fetch):
     result = radar_exaustao_alta.collect_and_save()
     assert result is True
     mock_save.assert_called_once()
+
+
+def _dia(o, h, c):
+    return {"open": o, "high": h, "close": c}
+
+
+def _item_spark(simbolo, dias):
+    quote = {k: [d[k] for d in dias] for k in ("open", "high", "close")}
+    return {"symbol": simbolo, "response": [{"indicators": {"quote": [quote]}}]}
+
+
+def _item_cache(simbolo, dias):
+    # Formato do cache de séries: `indicators` no próprio item, sem `response`.
+    quote = {k: [d[k] for d in dias] for k in ("open", "high", "close")}
+    return {"symbol": simbolo, "indicators": {"quote": [quote]}}
+
+
+# Abriu em gap de 4%, foi a 108 e devolveu até 102,5: alta de 2,5% sobre o
+# fechamento anterior, corpo de 1,5 e sombra de 5,5. É a exaustão de alta que
+# o radar promete; o critério antigo (alta contra a abertura) nunca a via,
+# porque com o corpo em 2% da abertura a máxima precisaria estar 6% acima dela.
+_GAP_QUE_DEVOLVEU = [_dia(99.0, 100.5, 100.0), _dia(104.0, 108.0, 102.5)]
+
+
+@patch("app.collectors.radar_exaustao_alta.fetch_historico_diario_yfinance_spark")
+def test_alta_e_contra_o_fechamento_anterior(mock_fetch):
+    mock_fetch.return_value = [_item_spark("PETR4.SA", _GAP_QUE_DEVOLVEU)]
+    alertas = json.loads(radar_exaustao_alta.fetch_yfinance().alertas_json)
+    assert [a["ticker"] for a in alertas] == ["PETR4"]
+    assert alertas[0]["variacao"] == pytest.approx(2.5)
+
+
+@patch("app.collectors.radar_exaustao_alta.fetch_historico_diario_yfinance_spark")
+def test_item_do_cache_de_series_entra(mock_fetch):
+    mock_fetch.return_value = [_item_cache("VALE3", _GAP_QUE_DEVOLVEU)]
+    alertas = json.loads(radar_exaustao_alta.fetch_yfinance().alertas_json)
+    assert [a["ticker"] for a in alertas] == ["VALE3"]
+
+
+@patch("app.collectors.radar_exaustao_alta.fetch_historico_diario_yfinance_spark")
+def test_sem_dia_anterior_nao_alerta(mock_fetch):
+    mock_fetch.return_value = [_item_spark("PETR4.SA", _GAP_QUE_DEVOLVEU[1:])]
+    assert json.loads(radar_exaustao_alta.fetch_yfinance().alertas_json) == []

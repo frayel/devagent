@@ -10,6 +10,7 @@ Uma lista só, em ordem de prioridade. Consolidada em 15/11/2026 a partir de 318
 - Prioridade: o que mostra número errado ao usuário, depois o que tem medida que sustenta, depois o que só este sistema pode fazer (o próprio histórico), depois o resto.
 
 ## Correções (prioridade sobre qualquer feature)
+- `fetch_historico_diario_yfinance_spark` devolve dois formatos: o item do spark (`response[0].indicators`) quando busca e o do cache de séries (`indicators` no próprio item) quando acha a série fresca no banco (`app/database.py::get_historico_diario`). `faca_caindo`, `fator_mola`, `exaustao_tendencia` e `exaustao_queda` só leem `response` e descartam em silêncio os papéis vindos do cache; `assimetria_risco_retorno` só lê `indicators` no item e descarta os buscados. `exaustao_queda` e `exaustao_tendencia` estão na lista de radares escondidos da #1079 (84% e 67%). Correção: o helper devolve um formato só, com teste por consumidor. Conferir junto: em 03/12, a partir da sessão, `query1.../v8/finance/spark` respondeu no formato plano (`{"PETR4.SA": {"close": [...]}}`, sem `spark.result`), que nenhum coletor lê; se o Yahoo responde assim também em produção, todo spark que cai no Yahoo volta vazio quando o MetaTrader 5 não atende.
 
 ## Fila
 

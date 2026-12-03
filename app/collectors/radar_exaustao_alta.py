@@ -13,35 +13,48 @@ from app.database import ExaustaoAltaData, save_exaustao_alta_data
 logger = logging.getLogger(__name__)
 
 
+def _barras_validas(item: dict) -> list[tuple[float, float, float]]:
+    """(abertura, máxima, fechamento) de cada dia completo do item.
+
+    Aceita os dois formatos que `fetch_historico_diario_yfinance_spark`
+    devolve: o do spark (`response[0].indicators`) e o do cache de séries
+    (`indicators` no próprio item), que antes era descartado.
+    """
+    bloco = (item.get("response") or [item])[0] or {}
+    try:
+        quote = bloco["indicators"]["quote"][0]
+        opens, highs, closes = quote["open"], quote["high"], quote["close"]
+    except (KeyError, IndexError, TypeError):
+        return []
+    return [
+        (o, h, c)
+        for o, h, c in zip(opens or [], highs or [], closes or [])
+        if o is not None and h is not None and c is not None
+    ]
+
+
 def fetch_yfinance() -> ExaustaoAltaData | None:
     parsed_results = []
     successful_fetches = 0
 
     with httpx.Client(timeout=10.0) as client:
         try:
-            results = fetch_historico_diario_yfinance_spark(TICKERS, "1d", "1d", client)
+            results = fetch_historico_diario_yfinance_spark(TICKERS, "5d", "1d", client)
             for item in results:
-                if not item.get("response"):
-                    continue
                 symbol = item.get("symbol", "").replace(".SA", "")
-                try:
-                    closes = item["response"][0]["indicators"]["quote"][0]["close"]
-                    opens = item["response"][0]["indicators"]["quote"][0]["open"]
-                    highs = item["response"][0]["indicators"]["quote"][0]["high"]
-                except (KeyError, IndexError):
+                barras = _barras_validas(item)
+                if len(barras) < 2:
                     continue
 
-                if not closes or not opens or not highs:
+                fechamento_anterior = barras[-2][2]
+                open_, high, close = barras[-1]
+                if not fechamento_anterior:
                     continue
 
-                close = closes[-1]
-                open_ = opens[-1]
-                high = highs[-1]
-
-                if close is None or open_ is None or high is None:
-                    continue
-
-                variacao = (close / open_) - 1
+                # Issue #1079: a alta do dia é contra o fechamento anterior. Contra
+                # a abertura, o corpo de 2% exigia máxima 6% acima dela, e o radar
+                # ficou escondido em 100% das coletas.
+                variacao = (close / fechamento_anterior) - 1
                 if variacao < 0.02:
                     continue
 

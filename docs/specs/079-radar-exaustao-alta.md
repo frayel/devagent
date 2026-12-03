@@ -23,6 +23,8 @@ Para os ativos monitorados (cesta B3):
 4. Calcular sombra superior: Máxima - max(Abertura, Fechamento).
 5. Filtrar ativos onde sombra superior >= 2 * corpo.
 
+> Correção da issue #1079 (03/12): o passo 1 passou a ser `Fechamento atual / Fechamento anterior - 1`. Contra a abertura, o passo 2 somado ao 5 exigia máxima 6% acima da abertura, e o radar ficou escondido em 100% das coletas.
+
 ## Critérios de aceite
 - [ ] O coletor salva corretamente os ativos em rejeição no cache SQLite.
 - [ ] O painel exibe "Nenhum ativo em exaustão" quando a lista é vazia.
