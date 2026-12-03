@@ -1,5 +1,19 @@
 [
   {
+    "data": "2026-12-03",
+    "tipo": "correcao",
+    "texto": "O Radar de Anomalia de Fechamento volta a aparecer: compara o preço das 16:50 com o fechamento final do último pregão e, quando nenhuma ação se desviou, diz que não houve anomalia em vez de ficar indisponível.",
+    "onde": {"aba": "alertas", "aba_nome": "Alertas Intraday", "painel": "Radar de Anomalia de Fechamento"},
+    "pr": "#1096"
+  },
+  {
+    "data": "2026-12-03",
+    "tipo": "correcao",
+    "texto": "A Exaustão de Alta mede a alta do dia contra o fechamento anterior. Antes ela media contra a abertura, um critério que quase nunca era atendido, e o radar não acendia.",
+    "onde": {"aba": "alertas", "aba_nome": "Alertas Intraday", "painel": "Exaustão de Alta"},
+    "pr": "#1096"
+  },
+  {
     "data": "2026-12-02",
     "tipo": "correcao",
     "texto": "Quando a fonte principal de cotações para de atualizar no meio do pregão, o card do Ibovespa passa a usar a fonte reserva em vez de repetir a cotação congelada, e a página Sistema mostra o motivo.",
