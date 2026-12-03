@@ -324,3 +324,46 @@ def test_referencia_intradia_e_pedida_uma_vez_para_varios_simbolos(
     ]
     assert pedidos.count(("IBOV", "M15")) == 1
     assert len(pedidos) == 4
+
+
+@respx.mock
+def test_sem_m15_para_conferir_o_sistema_diz(mt5_ligado, monkeypatch):
+    """Em 03/12/2026 o terminal parou por volta das 13h50 BRT, a série diária
+    passou e o card do Ibovespa mostrou 171.687 (−0,54%) depois do fechamento,
+    contra 170.722 (−1,10%) no Yahoo, com o /sistema dizendo "80 de 80 chamadas
+    ok". Quando a barra M15 de referência não vem, a série continua passando
+    (fix de 02/12), mas a conferência que não aconteceu fica registrada no item
+    *MetaTrader 5*, uma vez por pausa do símbolo de referência."""
+    relogio(monkeypatch, fim(3, 18, 0))
+    diarias = barras_ate(date(2026, 12, 3))
+
+    def responder(request: httpx.Request) -> httpx.Response:
+        if request.url.params.get("timeframe") == "M15":
+            return httpx.Response(503, json={"detail": "sem histórico"})
+        return httpx.Response(200, json={"data": diarias})
+
+    respx.get(RATES).mock(side_effect=responder)
+    antes = registro_fontes.fontes().get(registro_fontes.MT5)
+    falhas, sucessos = (antes.falhas, antes.sucessos) if antes else (0, 0)
+
+    for simbolo in ("IBOV", "PETR4", "VALE3"):
+        mt5.barras(simbolo, "D1")
+
+    fonte = registro_fontes.fontes()[registro_fontes.MT5]
+    assert fonte.falhas - falhas == 1
+    assert fonte.sucessos - sucessos == 3
+    assert "sem barra M15 de IBOV" in (fonte.ultimo_erro or "")
+    assert "HTTP 503" in (fonte.ultimo_erro or "")
+    assert not any(fonte.graves[-4:])
+
+
+@respx.mock
+def test_conferencia_feita_nao_registra_falha(mt5_ligado, monkeypatch):
+    relogio(monkeypatch, fim(3, 18, 0))
+    servidor(barras_ate(date(2026, 12, 3)), barras_m15(date(2026, 12, 3), "16:45"))
+    antes = registro_fontes.fontes().get(registro_fontes.MT5)
+    falhas = antes.falhas if antes else 0
+
+    mt5.barras("PETR4", "D1")
+
+    assert registro_fontes.fontes()[registro_fontes.MT5].falhas == falhas

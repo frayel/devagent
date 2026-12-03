@@ -97,6 +97,8 @@ SEGUNDOS_TIMEFRAME = {
 _cache: dict[tuple[str, str], tuple[float, list[dict[str, Any]]]] = {}
 _indisponivel_ate = 0.0
 _motivo_pausa = ""
+# Até quando não repetir o aviso de série diária servida sem conferência.
+_conferencia_avisada_ate = 0.0
 _simbolos_falhos: dict[tuple[str, str], tuple[float, str]] = {}
 _trava = threading.Lock()
 _local = threading.local()
@@ -304,12 +306,37 @@ def _fim_ultima_intradia() -> datetime | None:
         return None
     try:
         lista = barras(simbolo, TIMEFRAME_REFERENCIA)
-    except Mt5Indisponivel:
+    except Mt5Indisponivel as e:
+        _conferencia_impossivel(simbolo, str(e))
         return None
     if not lista:
         return None
     inicio = lista[-1]["hora"].replace(tzinfo=_fuso_servidor())
     return inicio + timedelta(seconds=SEGUNDOS_TIMEFRAME[TIMEFRAME_REFERENCIA])
+
+
+def _conferencia_impossivel(simbolo: str, motivo: str) -> None:
+    """Registra, uma vez por pausa, que a série diária passou sem conferência.
+
+    Sem a barra M15 de referência, a série diária do dia passa (não há como
+    julgar). Em 03/12/2026 o terminal parou por volta das 13h50 BRT, o card do
+    Ibovespa mostrou o valor dessa hora depois do fechamento e o /sistema dizia
+    "80 de 80 chamadas ok". A falha não é grave (o servidor respondeu), mas
+    fica no item *MetaTrader 5* para quem diagnostica saber que a conferência
+    não aconteceu.
+    """
+    global _conferencia_avisada_ate
+    agora = time.time()
+    with _trava:
+        if agora < _conferencia_avisada_ate:
+            return
+        _conferencia_avisada_ate = agora + PAUSA_SIMBOLO
+    texto = (
+        f"sem barra {TIMEFRAME_REFERENCIA} de {simbolo} para conferir se o "
+        f"terminal parou ({motivo}); série diária servida sem conferência"
+    )
+    registro_fontes.falha(registro_fontes.MT5, texto, grave=False)
+    logger.warning("MT5: %s", texto)
 
 
 def _pausar_servidor(motivo: str) -> None:
@@ -468,11 +495,12 @@ def barras(simbolo: str, timeframe: str) -> list[dict]:
 
 
 def limpar_cache() -> None:
-    global _indisponivel_ate, _motivo_pausa
+    global _indisponivel_ate, _motivo_pausa, _conferencia_avisada_ate
     with _trava:
         _cache.clear()
         _simbolos_falhos.clear()
     _indisponivel_ate = 0.0
+    _conferencia_avisada_ate = 0.0
     _motivo_pausa = ""
 
 
