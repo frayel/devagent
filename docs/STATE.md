@@ -22,6 +22,10 @@ Problemas da página de saúde cuja causa está fora do repositório. Cada um tr
 A demora de cerca de 1,2 s para abrir conexão com o Postgres (issue #913) foi aceita pelo dono do produto em 16/11: o `/sistema` só a mostra no detalhe do item *Banco de dados*, sem Atenção.
 
 ## Implementado
+- [Correção] Issue #1079 - Radares escondidos em 100% das coletas:
+  - `app/collectors/radar_anomalia_fechamento.py`: `anomalia_do_ultimo_pregao(item, hoje)` (barra das 16:50 contra o último fechamento do último dia antes de `hoje`, em BRT); um `chart` por símbolo via `fetch_with_retry`, `range=2d&interval=5m`; grava lista vazia; `_memo` guarda o resultado do dia civil quando nenhum papel falhou.
+  - `app/collectors/radar_exaustao_alta.py`: `range=5d`, alta contra o fechamento anterior; `_barras_validas` aceita o item do spark (`response[0]`) e o do cache de séries (`indicators` no item).
+  - `short_squeeze` mantido (2 disparos em ~60 pregões). Testes em `tests/test_radar_anomalia_fechamento.py` e `tests/test_radar_exaustao_alta.py`.
 - [Saúde técnica] Spec 208 - Uma alternância só entre query1 e query2 do Yahoo:
   - Os oito coletores que escolhiam o subdomínio pelo índice do ticker (`esforco_resultado`, `falso_rompimento`, `fator_peso_pesado`, `mare`, `radar_absorcao_cruzada`, `radar_divergencia_volume`, `radar_liquidez_abertura`, `scanner_capitulacao`) escrevem sempre `query1`; só `_alternar_subdominio` (`app/collectors/utils.py`) troca metade para `query2`, depois de `mt5.interceptar` devolver `None`. 30 ações vão 15/15 (antes 8/22).
   - `_request_counter` e `_last_request_time` ganham trava; `_enforce_rate_limit` reserva o próximo horário livre do domínio dentro da trava e dorme fora dela. Aceite em `tests/test_aceite_208.py`.
