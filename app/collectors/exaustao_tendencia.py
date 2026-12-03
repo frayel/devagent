@@ -23,13 +23,11 @@ def fetch_yfinance() -> ExaustaoTendenciaData | None:
                 TICKERS, "10d", "1d", client
             )
             for item in results:
-                if not item.get("response"):
-                    continue
                 symbol = item.get("symbol", "").replace(".SA", "")
                 try:
-                    closes = item["response"][0]["indicators"]["quote"][0]["close"]
-                    volumes = item["response"][0]["indicators"]["quote"][0]["volume"]
-                except (KeyError, IndexError):
+                    quote = item["indicators"]["quote"][0]
+                    closes, volumes = quote["close"], quote["volume"]
+                except (KeyError, IndexError, TypeError):
                     continue
 
                 if len(closes) != len(volumes):

@@ -22,6 +22,9 @@ Problemas da página de saúde cuja causa está fora do repositório. Cada um tr
 A demora de cerca de 1,2 s para abrir conexão com o Postgres (issue #913) foi aceita pelo dono do produto em 16/11: o `/sistema` só a mostra no detalhe do item *Banco de dados*, sem Atenção.
 
 ## Implementado
+- [Correção] Formato único de `fetch_historico_diario_yfinance_spark` (BACKLOG, *Correções*):
+  - `app/collectors/utils.py`: `itens_do_spark(data)` achata o spark aninhado (`spark.result[i].response[0]`) e lê o formato plano do Yahoo (`{"PETR4.SA": {"close": [...]}}`); o helper devolve todo item como `symbol`, `timestamp`, `indicators.quote[0]`, `meta`, venha do cache ou da rede, e não grava mais no cache de séries.
+  - `faca_caindo`, `exaustao_tendencia`, `exaustao_queda`, `fator_mola` e `radar_exaustao_alta` leem o item plano; `assimetria_risco_retorno` já lia. Testes em `tests/test_historico_diario_formato_unico.py`.
 - [Correção] Issue #1079 - Radares escondidos em 100% das coletas:
   - `app/collectors/radar_anomalia_fechamento.py`: `anomalia_do_ultimo_pregao(item, hoje)` (barra das 16:50 contra o último fechamento do último dia antes de `hoje`, em BRT); um `chart` por símbolo via `fetch_with_retry`, `range=2d&interval=5m`; grava lista vazia; `_memo` guarda o resultado do dia civil quando nenhum papel falhou.
   - `app/collectors/radar_exaustao_alta.py`: `range=5d`, alta contra o fechamento anterior; `_barras_validas` aceita o item do spark (`response[0]`) e o do cache de séries (`indicators` no item).

@@ -36,14 +36,12 @@ def fetch_yfinance() -> ExaustaoQuedaData | None:
                 TICKERS, "25d", "1d", client
             )
             for item in results:
-                if not item.get("response"):
-                    continue
                 symbol = item.get("symbol", "").replace(".SA", "")
                 try:
-                    closes = item["response"][0]["indicators"]["quote"][0]["close"]
-                    opens = item["response"][0]["indicators"]["quote"][0]["open"]
-                    volumes = item["response"][0]["indicators"]["quote"][0]["volume"]
-                except (KeyError, IndexError):
+                    quote = item["indicators"]["quote"][0]
+                    closes, opens = quote["close"], quote["open"]
+                    volumes = quote["volume"]
+                except (KeyError, IndexError, TypeError):
                     continue
 
                 valid_data = [

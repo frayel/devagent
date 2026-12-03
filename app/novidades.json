@@ -2,6 +2,20 @@
   {
     "data": "2026-12-03",
     "tipo": "correcao",
+    "texto": "A Exaustão de Queda, a Exaustão de Tendência e o Radar de Faca Caindo voltam a olhar todas as ações: as que vinham da série já guardada ficavam de fora sem aviso.",
+    "onde": {"aba": "alertas", "aba_nome": "Alertas Intraday", "painel": "Exaustão de Queda"},
+    "pr": "#1099"
+  },
+  {
+    "data": "2026-12-03",
+    "tipo": "correcao",
+    "texto": "A Assimetria Risco/Retorno passa a considerar também as ações cuja cotação foi buscada na hora; antes só entravam as que já estavam guardadas.",
+    "onde": {"aba": "rankings", "aba_nome": "Rankings & Destaques", "painel": "Assimetria Risco/Retorno"},
+    "pr": "#1099"
+  },
+  {
+    "data": "2026-12-03",
+    "tipo": "correcao",
     "texto": "O Radar de Anomalia de Fechamento volta a aparecer: compara o preço das 16:50 com o fechamento do último pregão e, sem desvio, diz que não houve anomalia em vez de ficar indisponível.",
     "onde": {"aba": "alertas", "aba_nome": "Alertas Intraday", "painel": "Radar de Anomalia de Fechamento"},
     "pr": "#1096"

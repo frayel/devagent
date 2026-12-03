@@ -1,5 +1,6 @@
 import json
 from app.collectors import faca_caindo
+from app.collectors.utils import itens_do_spark
 from datetime import datetime, timezone
 
 
@@ -24,7 +25,8 @@ def test_fetch_yfinance_success(monkeypatch):
                     ],
                 }
             )
-        return res
+        # O helper entrega o item já no formato plano.
+        return itens_do_spark({"spark": {"result": res}})
 
     monkeypatch.setattr(
         "app.collectors.faca_caindo.fetch_historico_diario_yfinance_spark", mock_fetch

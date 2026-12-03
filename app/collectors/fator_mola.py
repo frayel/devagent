@@ -21,11 +21,10 @@ def fetch_yfinance() -> FatorMolaData | None:
             results = fetch_historico_diario_yfinance_spark(TICKERS, "1d", "1d", client)
 
             for item in results:
-                if not item.get("response"):
-                    continue
-
                 symbol = item.get("symbol", "").replace(".SA", "")
-                meta = item["response"][0].get("meta", {})
+                # Só o `meta` da fonte traz preço e mínima do dia; o item do
+                # cache de séries não tem `meta` e o papel fica de fora.
+                meta = item.get("meta") or {}
                 price = meta.get("regularMarketPrice")
                 low = meta.get("regularMarketDayLow")
 
