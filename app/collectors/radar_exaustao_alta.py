@@ -16,13 +16,10 @@ logger = logging.getLogger(__name__)
 def _barras_validas(item: dict) -> list[tuple[float, float, float]]:
     """(abertura, máxima, fechamento) de cada dia completo do item.
 
-    Aceita os dois formatos que `fetch_historico_diario_yfinance_spark`
-    devolve: o do spark (`response[0].indicators`) e o do cache de séries
-    (`indicators` no próprio item), que antes era descartado.
+    O item vem no formato plano de `fetch_historico_diario_yfinance_spark`.
     """
-    bloco = (item.get("response") or [item])[0] or {}
     try:
-        quote = bloco["indicators"]["quote"][0]
+        quote = item["indicators"]["quote"][0]
         opens, highs, closes = quote["open"], quote["high"], quote["close"]
     except (KeyError, IndexError, TypeError):
         return []

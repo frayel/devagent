@@ -5,51 +5,58 @@ from unittest.mock import patch
 import pytest
 
 from app.collectors import radar_exaustao_alta
+from app.collectors.utils import itens_do_spark
 from app.database import ExaustaoAltaData
 
 
 @patch("app.collectors.radar_exaustao_alta.fetch_historico_diario_yfinance_spark")
 def test_coleta_sucesso(mock_fetch):
-    mock_fetch.return_value = [
+    mock_fetch.return_value = itens_do_spark(
         {
-            "symbol": "PETR4.SA",
-            "response": [
-                {
-                    "indicators": {
-                        "quote": [
+            "spark": {
+                "result": [
+                    {
+                        "symbol": "PETR4.SA",
+                        "response": [
                             {
-                                "close": [10.0, 10.3],
-                                "open": [10.0, 10.0],
-                                "high": [
-                                    10.0,
-                                    11.0,
-                                ],  # corpo=0.3, sombra_sup = 11 - 10.3 = 0.7. 0.7 > 2*0.3
+                                "indicators": {
+                                    "quote": [
+                                        {
+                                            "close": [10.0, 10.3],
+                                            "open": [10.0, 10.0],
+                                            "high": [
+                                                10.0,
+                                                11.0,
+                                            ],  # corpo=0.3, sombra_sup = 11 - 10.3 = 0.7. 0.7 > 2*0.3
+                                        }
+                                    ]
+                                }
                             }
-                        ]
-                    }
-                }
-            ],
-        },
-        {
-            "symbol": "VALE3.SA",
-            "response": [
-                {
-                    "indicators": {
-                        "quote": [
+                        ],
+                    },
+                    {
+                        "symbol": "VALE3.SA",
+                        "response": [
                             {
-                                "close": [20.0, 20.4],
-                                "open": [20.0, 20.0],
-                                "high": [
-                                    20.0,
-                                    20.5,
-                                ],  # corpo=0.4, sombra_sup = 20.5 - 20.4 = 0.1.
+                                "indicators": {
+                                    "quote": [
+                                        {
+                                            "close": [20.0, 20.4],
+                                            "open": [20.0, 20.0],
+                                            "high": [
+                                                20.0,
+                                                20.5,
+                                            ],  # corpo=0.4, sombra_sup = 20.5 - 20.4 = 0.1.
+                                        }
+                                    ]
+                                }
                             }
-                        ]
-                    }
-                }
-            ],
-        },
-    ]
+                        ],
+                    },
+                ]
+            }
+        }
+    )
 
     data = radar_exaustao_alta.fetch_yfinance()
     assert data is not None
@@ -75,7 +82,8 @@ def _dia(o, h, c):
 
 def _item_spark(simbolo, dias):
     quote = {k: [d[k] for d in dias] for k in ("open", "high", "close")}
-    return {"symbol": simbolo, "response": [{"indicators": {"quote": [quote]}}]}
+    bruto = {"symbol": simbolo, "response": [{"indicators": {"quote": [quote]}}]}
+    return itens_do_spark({"spark": {"result": [bruto]}})[0]
 
 
 def _item_cache(simbolo, dias):

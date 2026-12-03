@@ -23,12 +23,10 @@ def fetch_yfinance() -> FacaCaindoData | None:
                 TICKERS, "10d", "1d", client
             )
             for item in results:
-                if not item.get("response"):
-                    continue
                 symbol = item.get("symbol", "").replace(".SA", "")
                 try:
-                    closes = item["response"][0]["indicators"]["quote"][0]["close"]
-                except (KeyError, IndexError):
+                    closes = item["indicators"]["quote"][0]["close"]
+                except (KeyError, IndexError, TypeError):
                     continue
 
                 valid_closes = [v for v in closes if v is not None]

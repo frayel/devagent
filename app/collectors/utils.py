@@ -242,13 +242,65 @@ async def async_fetch_with_retry(
     raise Exception(f"Failed to fetch {safe_url} after {max_retries} attempts")
 
 
+def itens_do_spark(data: dict) -> list[dict]:
+    """Os itens de uma resposta do `/v8/finance/spark`, num formato só.
+
+    Cada item sai plano, como o `chart.result[0]` do Yahoo e o item do cache
+    de séries (`app.database.get_historico_diario`): `symbol`, `timestamp`,
+    `indicators.quote[0]` e, quando a fonte manda, `meta`. A resposta chega
+    em dois formatos:
+
+    - o aninhado (`spark.result[i].response[0]`), que o MetaTrader 5 monta e
+      o Yahoo usava;
+    - o plano (`{"PETR4.SA": {"timestamp": [...], "close": [...]}}`), que o
+      Yahoo devolve desde pelo menos 03/12/2026. Ele só traz fechamentos: os
+      consumidores que pedem abertura, máxima ou volume pulam o papel.
+    """
+    itens: list[dict] = []
+    spark = data.get("spark") if isinstance(data, dict) else None
+    if isinstance(spark, dict):
+        for item in spark.get("result") or []:
+            if not item:
+                continue
+            # Item já plano (sem `response`) passa como está; item sem série
+            # também passa, e o consumidor o pula ao não achar `indicators`.
+            bloco = (item.get("response") or [item])[0] or {}
+            plano = dict(bloco)
+            plano["symbol"] = item.get("symbol") or bloco.get("meta", {}).get(
+                "symbol", ""
+            )
+            itens.append(plano)
+        return itens
+    if not isinstance(data, dict):
+        return itens
+    for simbolo, serie in data.items():
+        if not isinstance(serie, dict) or not serie.get("close"):
+            continue
+        meta = {
+            k: serie[k]
+            for k in ("chartPreviousClose", "previousClose")
+            if serie.get(k) is not None
+        }
+        itens.append(
+            {
+                "symbol": serie.get("symbol") or simbolo,
+                "timestamp": serie.get("timestamp") or [],
+                "indicators": {"quote": [{"close": serie["close"]}]},
+                "meta": meta,
+            }
+        )
+    return itens
+
+
 def fetch_historico_diario_yfinance_spark(
     symbols: list[str], range_str: str, interval: str, client: httpx.Client
 ) -> list[dict]:
-    import json
-    from datetime import datetime, timezone
+    """Séries diárias dos símbolos: cache de séries primeiro, spark depois.
 
-    from app.database import get_historico_diario, save_historico_diario
+    Todo item sai no formato plano de `itens_do_spark`, venha do cache ou da
+    rede, e os consumidores leem `item["indicators"]["quote"][0]`.
+    """
+    from app.database import get_historico_diario
     from app.database import registrar_falha_simbolo, is_simbolo_suspenso
 
     # Filtrar suspensos
@@ -268,8 +320,6 @@ def fetch_historico_diario_yfinance_spark(
         return all_results
 
     # 2. Fetch missing data in batches
-    agora = datetime.now(timezone.utc)
-
     queue = []
     batch_size = 15
     for i in range(0, len(missing_symbols), batch_size):
@@ -294,17 +344,14 @@ def fetch_historico_diario_yfinance_spark(
             response = fetch_with_retry(url, client=client)
             data = response.json()
 
-            for item in data.get("spark", {}).get("result", []):
-                if not item:
-                    continue
+            for item in itens_do_spark(data):
                 symbol = item.get("symbol", "").replace(".SA", "")
 
                 registrar_falha_simbolo("yfinance", symbol, sucesso=True)
-
-                save_historico_diario(
-                    symbol, range_str, interval, json.dumps(item), agora
-                )
-
+                # Não grava no cache de séries: o item aninhado nunca foi
+                # gravado (`save_historico_diario` lê `indicators` no item), e
+                # gravar agora deixaria uma janela curta (10 pregões) responder
+                # como cache a um pedido longo (3 meses). Ver *Correções*.
                 all_results.append(item)
         except httpx.HTTPStatusError as e:
             if e.response.status_code == 404:

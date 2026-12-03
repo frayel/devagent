@@ -166,13 +166,25 @@ def test_fetch_historico_diario_yfinance_spark_uses_cache():
         patch("app.collectors.utils.fetch_with_retry") as mock_fetch,
     ):
         mock_get_cache.return_value = {
-            "PETR4": {"symbol": "PETR4", "response": [{"timestamp": [1, 2, 3]}]}
+            "PETR4": {
+                "symbol": "PETR4",
+                "timestamp": [1, 2, 3],
+                "indicators": {"quote": [{"close": [1.0, 2.0, 3.0]}]},
+            }
         }
         mock_response = MagicMock()
         mock_response.json.return_value = {
             "spark": {
                 "result": [
-                    {"symbol": "VALE3.SA", "response": [{"timestamp": [4, 5, 6]}]}
+                    {
+                        "symbol": "VALE3.SA",
+                        "response": [
+                            {
+                                "timestamp": [4, 5, 6],
+                                "indicators": {"quote": [{"close": [4.0, 5.0, 6.0]}]},
+                            }
+                        ],
+                    }
                 ]
             }
         }
@@ -195,8 +207,10 @@ def test_fetch_historico_diario_yfinance_spark_uses_cache():
         assert "symbols=VALE3.SA" in url_called
         assert "PETR4" not in url_called
 
-        mock_save_cache.assert_called_once()
-        args = mock_save_cache.call_args[0]
-        assert args[0] == "VALE3"
-        assert args[1] == "1mo"
-        assert args[2] == "1d"
+        # Um formato só: o item buscado sai plano, como o do cache.
+        for r in results:
+            assert "response" not in r
+            assert r["indicators"]["quote"][0]["close"]
+        # O spark não grava no cache de séries (janela curta não responde
+        # por janela longa; ver *Correções* do BACKLOG).
+        mock_save_cache.assert_not_called()
