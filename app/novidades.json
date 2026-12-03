@@ -2,6 +2,13 @@
   {
     "data": "2026-12-03",
     "tipo": "correcao",
+    "texto": "O item MetaTrader 5 do Sistema avisa quando a cotação do dia foi servida sem conferir se o terminal parou. Antes ele dizia que estava tudo certo.",
+    "onde": {"pagina": "/sistema", "pagina_nome": "Sistema", "painel": "Integrações externas"},
+    "pr": "#1101"
+  },
+  {
+    "data": "2026-12-03",
+    "tipo": "correcao",
     "texto": "A Exaustão de Queda, a Exaustão de Tendência e o Radar de Faca Caindo voltam a olhar todas as ações: as que vinham da série já guardada ficavam de fora sem aviso.",
     "onde": {"aba": "alertas", "aba_nome": "Alertas Intraday", "painel": "Exaustão de Queda"},
     "pr": "#1099"
