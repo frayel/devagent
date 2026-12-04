@@ -22,8 +22,11 @@ Problemas da página de saúde cuja causa está fora do repositório. Cada um tr
 A demora de cerca de 1,2 s para abrir conexão com o Postgres (issue #913) foi aceita pelo dono do produto em 16/11: o `/sistema` só a mostra no detalhe do item *Banco de dados*, sem Atenção.
 
 ## Implementado
+- [Correção] Spark plano do Yahoo nos coletores que leem o `meta` (BACKLOG, *Correções*):
+  - `app/collectors/utils.py`: `valor_do_dia(item, chave_meta, campo)` tira o valor do `meta` ou, sem ele, da última barra da série.
+  - `concentracao_setorial` (volume) e `radar_anomalias_spread` (máxima e mínima) leem por `itens_do_spark` e completam pelo `chart` o papel sem o campo no `meta`; `concentracao_ordens` lê por `itens_do_spark` e só conta negócios do MetaTrader 5. Nenhum coletor lê mais `spark.result` direto. Testes em `tests/test_spark_plano_meta.py`.
 - [Correção] Spark plano do Yahoo nos coletores que pedem OHLC ou volume (BACKLOG, *Correções*):
-  - `armadilha_abertura`, `compradores_fundo`, `volatilidade_silenciosa`, `radar_short_squeeze` e `volume_alerts` leem por `itens_do_spark` e completam pelo `chart` (`completar_pelo_chart`) o papel sem os campos; os 3 que leem campo do `meta` seguem em *Correções*. Testes em `tests/test_spark_plano_ohlc.py`.
+  - `armadilha_abertura`, `compradores_fundo`, `volatilidade_silenciosa`, `radar_short_squeeze` e `volume_alerts` leem por `itens_do_spark` e completam pelo `chart` (`completar_pelo_chart`) o papel sem os campos. Testes em `tests/test_spark_plano_ohlc.py`.
 - [Correção] Spark plano do Yahoo nos coletores que só usam fechamento (BACKLOG, *Correções*):
   - `app/collectors/utils.py`: `resultado_do_spark(data)` devolve os itens do spark no formato aninhado (`response[0]` com `meta` e `indicators`), venha a resposta aninhada ou plana.
   - 16 coletores passam a lê-la no lugar de `spark.result`; os 8 que pedem OHLC, volume ou outro campo do `meta` seguem em *Correções*. Testes em `tests/test_spark_plano_coletores.py`.

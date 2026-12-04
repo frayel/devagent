@@ -389,6 +389,28 @@ def completar_pelo_chart(
     return completos
 
 
+def valor_do_dia(item: dict, chave_meta: str, campo: str) -> float | None:
+    """Um valor do dia de um item plano: o `meta` primeiro, a série depois.
+
+    O `meta` do Yahoo e do MetaTrader 5 traz o volume, a máxima e a mínima do
+    dia (`regularMarketVolume`, `regularMarketDayHigh`, `regularMarketDayLow`);
+    o spark plano não traz `meta` nenhum, e o item que o `chart` completou pode
+    vir sem ele. Na falta, vale o último valor não nulo de
+    `indicators.quote[0][campo]`, a barra do dia numa série `interval=1d`.
+    """
+    valor = (item.get("meta") or {}).get(chave_meta)
+    if valor is not None:
+        return valor
+    try:
+        serie = item["indicators"]["quote"][0].get(campo) or []
+    except (KeyError, IndexError, TypeError, AttributeError):
+        return None
+    for v in reversed(serie):
+        if v is not None:
+            return v
+    return None
+
+
 def fetch_historico_diario_yfinance_spark(
     symbols: list[str], range_str: str, interval: str, client: httpx.Client
 ) -> list[dict]:
