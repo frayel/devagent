@@ -1,5 +1,11 @@
 [
   {
+    "data": "2026-12-04",
+    "tipo": "correcao",
+    "texto": "A Exaustão de Alta, a Exaustão de Queda e a Exaustão de Tendência voltam a olhar as ações cuja cotação vem do Yahoo. Antes elas ficavam de fora sem aviso, e a Exaustão de Alta podia dizer que não havia exaustão sem ter olhado nenhuma.",
+    "onde": {"aba": "alertas", "aba_nome": "Alertas Intraday", "painel": "Exaustão de Alta"}
+  },
+  {
     "data": "2026-12-03",
     "tipo": "correcao",
     "texto": "O item MetaTrader 5 do Sistema avisa quando a cotação do dia foi servida sem conferir se o terminal parou. Antes ele dizia que estava tudo certo.",

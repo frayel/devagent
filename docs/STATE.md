@@ -22,6 +22,9 @@ Problemas da página de saúde cuja causa está fora do repositório. Cada um tr
 A demora de cerca de 1,2 s para abrir conexão com o Postgres (issue #913) foi aceita pelo dono do produto em 16/11: o `/sistema` só a mostra no detalhe do item *Banco de dados*, sem Atenção.
 
 ## Implementado
+- [Correção] Issue #1104 - Radares de exaustão sem OHLC no spark plano do Yahoo:
+  - `app/collectors/utils.py`: `completar_pelo_chart(itens, campos, range, interval, client)` busca no `chart` (um símbolo por chamada, sem cache) o item que veio sem algum dos `campos`.
+  - `radar_exaustao_alta`, `exaustao_queda` e `exaustao_tendencia` passam o resultado do spark por ela; `radar_exaustao_alta` devolve `None` sem papel avaliado. Testes em `tests/test_exaustao_spark_plano.py`.
 - [Correção] Série diária do MT5 servida sem conferência de terminal parado aparece no `/sistema` (auditoria de 03/12/2026):
   - `app/collectors/mt5.py`: `_conferencia_impossivel` registra falha não grave no item *MetaTrader 5*, uma vez por `PAUSA_SIMBOLO`, quando `_fim_ultima_intradia` não obtém a barra M15 do `IBOV`. Testes em `tests/test_mt5_defasagem.py`.
 - [Correção] Formato único de `fetch_historico_diario_yfinance_spark` (BACKLOG, *Correções*):

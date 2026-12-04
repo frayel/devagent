@@ -7,7 +7,10 @@ import httpx
 
 from app.collectors import mt5
 from app.collectors.highlights import TICKERS
-from app.collectors.utils import fetch_historico_diario_yfinance_spark
+from app.collectors.utils import (
+    completar_pelo_chart,
+    fetch_historico_diario_yfinance_spark,
+)
 from app.database import ExaustaoTendenciaData, save_exaustao_tendencia_data
 
 logger = logging.getLogger(__name__)
@@ -19,8 +22,12 @@ def fetch_yfinance() -> ExaustaoTendenciaData | None:
 
     with httpx.Client(timeout=10.0) as client:
         try:
-            results = fetch_historico_diario_yfinance_spark(
-                TICKERS, "10d", "1d", client
+            results = completar_pelo_chart(
+                fetch_historico_diario_yfinance_spark(TICKERS, "10d", "1d", client),
+                ("close", "volume"),
+                "10d",
+                "1d",
+                client,
             )
             for item in results:
                 symbol = item.get("symbol", "").replace(".SA", "")

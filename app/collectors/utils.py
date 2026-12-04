@@ -292,6 +292,54 @@ def itens_do_spark(data: dict) -> list[dict]:
     return itens
 
 
+def completar_pelo_chart(
+    itens: list[dict],
+    campos: tuple[str, ...],
+    range_str: str,
+    interval: str,
+    client: httpx.Client,
+) -> list[dict]:
+    """Troca pelo `chart` do papel o item que veio sem algum dos `campos`.
+
+    O spark plano do Yahoo só traz fechamentos (`itens_do_spark`). Quem precisa
+    de abertura, máxima ou volume pede ao `chart`, que atende um símbolo por
+    chamada e passa antes pelo MetaTrader 5 (`fetch_with_retry`). A resposta não
+    vai para o cache de séries, pelo mesmo motivo do spark (*Correções* do
+    BACKLOG). O item que o `chart` também não completa fica como veio, e o
+    consumidor o pula (issue #1104).
+    """
+    completos: list[dict] = []
+    for item in itens:
+        try:
+            quote = item["indicators"]["quote"][0]
+        except (KeyError, IndexError, TypeError):
+            quote = {}
+        if all(quote.get(c) for c in campos):
+            completos.append(item)
+            continue
+        simbolo = (item.get("symbol") or "").replace(".SA", "")
+        if not simbolo:
+            completos.append(item)
+            continue
+        url = (
+            "https://query2.finance.yahoo.com/v8/finance/chart/"
+            f"{simbolo_yahoo(simbolo)}?range={range_str}&interval={interval}"
+        )
+        try:
+            data = fetch_with_retry(url, client=client).json()
+            bloco = (data.get("chart", {}).get("result") or [None])[0]
+        except Exception as e:  # noqa: BLE001 - um papel não derruba o radar
+            logger.error(f"Erro ao completar {simbolo} pelo chart: {e}")
+            bloco = None
+        if not bloco or not bloco.get("indicators"):
+            completos.append(item)
+            continue
+        plano = dict(bloco)
+        plano["symbol"] = item.get("symbol") or simbolo
+        completos.append(plano)
+    return completos
+
+
 def fetch_historico_diario_yfinance_spark(
     symbols: list[str], range_str: str, interval: str, client: httpx.Client
 ) -> list[dict]:
