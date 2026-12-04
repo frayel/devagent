@@ -22,6 +22,9 @@ Problemas da página de saúde cuja causa está fora do repositório. Cada um tr
 A demora de cerca de 1,2 s para abrir conexão com o Postgres (issue #913) foi aceita pelo dono do produto em 16/11: o `/sistema` só a mostra no detalhe do item *Banco de dados*, sem Atenção.
 
 ## Implementado
+- [Correção] Spark plano do Yahoo nos coletores que só usam fechamento (BACKLOG, *Correções*):
+  - `app/collectors/utils.py`: `resultado_do_spark(data)` devolve os itens do spark no formato aninhado (`response[0]` com `meta` e `indicators`), venha a resposta aninhada ou plana.
+  - 16 coletores passam a lê-la no lugar de `spark.result`; os 8 que pedem OHLC, volume ou outro campo do `meta` seguem em *Correções*. Testes em `tests/test_spark_plano_coletores.py`.
 - [Correção] Issue #1104 - Radares de exaustão sem OHLC no spark plano do Yahoo:
   - `app/collectors/utils.py`: `completar_pelo_chart(itens, campos, range, interval, client)` busca no `chart` (um símbolo por chamada, sem cache) o item que veio sem algum dos `campos`.
   - `radar_exaustao_alta`, `exaustao_queda` e `exaustao_tendencia` passam o resultado do spark por ela; `radar_exaustao_alta` devolve `None` sem papel avaliado. Testes em `tests/test_exaustao_spark_plano.py`.

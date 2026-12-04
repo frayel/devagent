@@ -292,6 +292,55 @@ def itens_do_spark(data: dict) -> list[dict]:
     return itens
 
 
+def resultado_do_spark(data: dict) -> list[dict]:
+    """Os itens de uma resposta do `/v8/finance/spark` no formato aninhado.
+
+    Para os coletores que leem `item["response"][0]` (`meta` e
+    `indicators.quote[0]`). O formato aninhado (`spark.result`) passa como
+    está. O plano, que o Yahoo devolve desde pelo menos 03/12/2026
+    (`itens_do_spark`), vira um item aninhado só com fechamentos; o `meta` leva
+    o que a resposta traz (`chartPreviousClose`, `previousClose`) e, como o
+    `meta` do Yahoo, o preço e o horário do último fechamento válido em
+    `regularMarketPrice` e `regularMarketTime`. Abertura, máxima, mínima e
+    volume não vêm: quem precisa deles continua pulando o papel.
+    """
+    if not isinstance(data, dict):
+        return []
+    spark = data.get("spark")
+    if isinstance(spark, dict):
+        return [item for item in spark.get("result") or [] if item]
+    resultado: list[dict] = []
+    for simbolo, serie in data.items():
+        if not isinstance(serie, dict) or not serie.get("close"):
+            continue
+        closes = serie["close"]
+        timestamps = serie.get("timestamp") or []
+        simbolo = serie.get("symbol") or simbolo
+        meta: dict[str, Any] = {"symbol": simbolo}
+        for chave in ("chartPreviousClose", "previousClose"):
+            if serie.get(chave) is not None:
+                meta[chave] = serie[chave]
+        for i in range(len(closes) - 1, -1, -1):
+            if closes[i] is not None:
+                meta["regularMarketPrice"] = closes[i]
+                if i < len(timestamps):
+                    meta["regularMarketTime"] = timestamps[i]
+                break
+        resultado.append(
+            {
+                "symbol": simbolo,
+                "response": [
+                    {
+                        "meta": meta,
+                        "timestamp": timestamps,
+                        "indicators": {"quote": [{"close": closes}]},
+                    }
+                ],
+            }
+        )
+    return resultado
+
+
 def completar_pelo_chart(
     itens: list[dict],
     campos: tuple[str, ...],

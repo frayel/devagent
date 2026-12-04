@@ -2,6 +2,13 @@
   {
     "data": "2026-12-04",
     "tipo": "correcao",
+    "texto": "Destaques, Dispersão, Motores do Índice, Força Relativa, Escudo contra Quedas e outros painéis voltam a aparecer quando a cotação vem do Yahoo. Ficavam vazios desde 03/12.",
+    "onde": {"aba": "visao-geral", "aba_nome": "Visão Geral", "painel": "Motores do Índice"},
+    "pr": "#1108"
+  },
+  {
+    "data": "2026-12-04",
+    "tipo": "correcao",
     "texto": "Os radares de exaustão (alta, queda e tendência) voltam a olhar as ações cuja cotação vem do Yahoo. Antes elas ficavam de fora, e o radar podia dizer que não havia exaustão sem ter olhado nenhuma.",
     "onde": {"aba": "alertas", "aba_nome": "Alertas Intraday", "painel": "Exaustão de Alta"},
     "pr": "#1105"

@@ -5,7 +5,7 @@ import math
 
 from app.database import DolarCorrelationData, save_dolar_correlation_data
 from app.collectors import mt5
-from app.collectors.utils import fetch_with_retry
+from app.collectors.utils import fetch_with_retry, resultado_do_spark
 from app.collectors.highlights import TICKERS
 
 logger = logging.getLogger(__name__)
@@ -18,7 +18,7 @@ def fetch_yfinance_history(tickers: list[str]) -> list[dict]:
     try:
         response = fetch_with_retry(url, timeout=15.0)
         data = response.json()
-        return data.get("spark", {}).get("result", [])
+        return resultado_do_spark(data)
     except Exception as e:
         logger.error(f"Error fetching spark data for dolar correlation: {e}")
         return []
