@@ -7,7 +7,11 @@ import httpx
 
 from app.database import CompradoresFundoData, save_compradores_fundo_data
 from app.collectors import mt5
-from app.collectors.utils import fetch_with_retry
+from app.collectors.utils import (
+    completar_pelo_chart,
+    fetch_with_retry,
+    itens_do_spark,
+)
 from app.collectors.highlights import TICKERS
 
 logger = logging.getLogger(__name__)
@@ -27,18 +31,20 @@ def fetch_yfinance() -> CompradoresFundoData | None:
                 response = fetch_with_retry(url, client=client)
                 data = response.json()
 
-                for item in data.get("spark", {}).get("result", []):
-                    if not item.get("response"):
-                        continue
-
+                # O spark plano do Yahoo só traz fechamentos: abertura e mínima
+                # vêm do `chart` do papel (BACKLOG, Correções).
+                itens = completar_pelo_chart(
+                    itens_do_spark(data), ("open", "low", "close"), "1d", "1d", client
+                )
+                for item in itens:
                     symbol = item.get("symbol", "").replace(".SA", "")
 
                     try:
-                        indicators = item["response"][0]["indicators"]["quote"][0]
+                        indicators = item["indicators"]["quote"][0]
                         open_price = indicators.get("open", [None])[0]
                         low_price = indicators.get("low", [None])[0]
                         close_price = indicators.get("close", [None])[0]
-                    except (KeyError, IndexError):
+                    except (KeyError, IndexError, TypeError):
                         continue
 
                     if open_price is None or low_price is None or close_price is None:

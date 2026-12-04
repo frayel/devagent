@@ -4,7 +4,11 @@ from datetime import datetime, timezone
 
 from app.collectors.highlights import TICKERS
 from app.collectors import mt5
-from app.collectors.utils import fetch_with_retry
+from app.collectors.utils import (
+    completar_pelo_chart,
+    fetch_with_retry,
+    itens_do_spark,
+)
 from app.database import ArmadilhaAberturaData, save_armadilha_abertura_data
 
 logger = logging.getLogger(__name__)
@@ -27,10 +31,15 @@ def collect_and_save() -> bool:
                 resp = fetch_with_retry(url, client=client)
                 data = resp.json()
 
-                for result in data.get("spark", {}).get("result", []):
+                # O spark plano do Yahoo só traz fechamentos: abertura e máxima
+                # vêm do `chart` do papel (BACKLOG, Correções).
+                itens = completar_pelo_chart(
+                    itens_do_spark(data), ("open", "high", "close"), "2d", "1d", client
+                )
+                for result in itens:
                     symbol = result.get("symbol", "").replace(".SA", "")
-                    resp_data = result.get("response", [{}])[0]
-                    indicators = resp_data.get("indicators", {}).get("quote", [{}])[0]
+                    quotes = (result.get("indicators") or {}).get("quote") or [{}]
+                    indicators = quotes[0] or {}
 
                     closes = indicators.get("close", [])
                     opens = indicators.get("open", [])
