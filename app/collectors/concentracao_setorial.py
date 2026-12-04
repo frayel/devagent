@@ -4,7 +4,12 @@ from collections import defaultdict
 import httpx
 
 from app.database import ConcentracaoSetorialData, save_concentracao_setorial_data
-from app.collectors.utils import fetch_with_retry
+from app.collectors.utils import (
+    completar_pelo_chart,
+    fetch_with_retry,
+    itens_do_spark,
+    valor_do_dia,
+)
 from app.collectors import mt5
 from app.collectors.highlights import TICKERS
 
@@ -61,20 +66,31 @@ def fetch_yfinance() -> tuple[dict[str, float], dict[str, float]] | None:
                 response = fetch_with_retry(url, client=client)
                 data = response.json()
 
-                for item in data.get("spark", {}).get("result", []):
-                    if not item.get("response"):
-                        continue
+                itens = itens_do_spark(data)
+                # O spark plano do Yahoo não traz o volume do dia: o papel sem
+                # `regularMarketVolume` no `meta` completa pelo `chart`
+                # (BACKLOG, Correções). A variação sai do spark mesmo.
+                com_volume = [
+                    i
+                    for i in itens
+                    if (i.get("meta") or {}).get("regularMarketVolume") is not None
+                ]
+                sem_volume = [i for i in itens if i not in com_volume]
+                itens = com_volume + completar_pelo_chart(
+                    sem_volume, ("volume",), "1d", "1d", client
+                )
 
+                for item in itens:
                     symbol = item.get("symbol", "").replace(".SA", "")
-                    meta = item["response"][0].get("meta", {})
-                    price = meta.get("regularMarketPrice")
+                    meta = item.get("meta") or {}
+                    price = valor_do_dia(item, "regularMarketPrice", "close")
                     prev_close = meta.get("chartPreviousClose")
 
                     if price is not None and prev_close is not None and prev_close > 0:
                         change = ((price - prev_close) / prev_close) * 100
                         variacoes[symbol] = change
 
-                    vol = meta.get("regularMarketVolume")
+                    vol = valor_do_dia(item, "regularMarketVolume", "volume")
                     if price is not None and vol is not None:
                         volumes[symbol] = vol * price
             except Exception as e:

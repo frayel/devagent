@@ -57,13 +57,10 @@ COLETORES = [
     variacao_subita,
 ]
 
-# Precisam de abertura, máxima, mínima, volume ou outro campo que o spark
-# plano não traz: ficam na entrada de *Correções* do BACKLOG, para o `chart`.
-AINDA_NO_SPARK_ANINHADO = {
-    "concentracao_ordens",
-    "concentracao_setorial",
-    "radar_anomalias_spread",
-}
+# Nenhum coletor lê mais `spark.result` direto: os que precisam de abertura,
+# máxima, mínima ou volume completam pelo `chart` (`completar_pelo_chart`) e os
+# que leem o `meta` o tiram por `valor_do_dia` (04/12/2026).
+AINDA_NO_SPARK_ANINHADO: set[str] = set()
 
 
 def _achatar(corpo: dict) -> dict:

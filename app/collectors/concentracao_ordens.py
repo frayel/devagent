@@ -14,7 +14,7 @@ from datetime import datetime, timezone
 import httpx
 
 from app.collectors import mt5
-from app.collectors.utils import fetch_with_retry
+from app.collectors.utils import fetch_with_retry, itens_do_spark
 from app.database import ConcentracaoOrdensData, save_concentracao_ordens_data
 
 logger = logging.getLogger(__name__)
@@ -71,10 +71,13 @@ def fetch_mt5() -> list[dict] | None:
             except (httpx.HTTPError, ValueError) as e:
                 logger.error("Concentração de ordens: MT5 falhou: %s", e)
                 continue
-            for item in dados.get("spark", {}).get("result", []):
-                if not item.get("response"):
+            # Só o `meta` do MetaTrader 5 traz `regularMarketTrades`. Se ele
+            # não atende e o Yahoo responde (aninhado ou plano), o papel fica
+            # sem negócios e `calcular` o pula: nada de inventar a contagem.
+            for item in itens_do_spark(dados):
+                meta = item.get("meta") or {}
+                if not meta:
                     continue
-                meta = item["response"][0].get("meta", {})
                 resultados.append(
                     {
                         "symbol": item.get("symbol", "").replace(".SA", ""),

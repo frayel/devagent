@@ -2,6 +2,13 @@
   {
     "data": "2026-12-04",
     "tipo": "correcao",
+    "texto": "Concentração Setorial volta a aparecer e Anomalias de Spread volta a olhar as ações quando a cotação vem do Yahoo. Desde 03/12 a Concentração sumia da tela e o radar de spread ficava sempre vazio.",
+    "onde": {"aba": "visao-geral", "aba_nome": "Visão Geral", "painel": "Concentração Setorial"},
+    "pr": "#1112"
+  },
+  {
+    "data": "2026-12-04",
+    "tipo": "correcao",
     "texto": "Short Squeeze, Armadilha de Abertura, Compradores de Fundo, Volatilidade Silenciosa e Alertas de Volume voltam a olhar as ações cuja cotação vem do Yahoo. Ficavam vazios desde 03/12.",
     "onde": {"aba": "alertas", "aba_nome": "Alertas Intraday", "painel": "Radar de Short Squeeze"},
     "pr": "#1109"
