@@ -60,14 +60,9 @@ COLETORES = [
 # Precisam de abertura, máxima, mínima, volume ou outro campo que o spark
 # plano não traz: ficam na entrada de *Correções* do BACKLOG, para o `chart`.
 AINDA_NO_SPARK_ANINHADO = {
-    "armadilha_abertura",
-    "compradores_fundo",
     "concentracao_ordens",
     "concentracao_setorial",
     "radar_anomalias_spread",
-    "radar_short_squeeze",
-    "volatilidade_silenciosa",
-    "volume_alerts",
 }
 
 

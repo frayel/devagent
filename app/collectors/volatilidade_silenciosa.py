@@ -7,7 +7,11 @@ import httpx
 
 from app.database import VolatilidadeSilenciosaData, save_volatilidade_silenciosa_data
 from app.collectors import mt5
-from app.collectors.utils import fetch_with_retry
+from app.collectors.utils import (
+    completar_pelo_chart,
+    fetch_with_retry,
+    itens_do_spark,
+)
 from app.collectors.highlights import TICKERS
 
 logger = logging.getLogger(__name__)
@@ -29,8 +33,17 @@ def fetch_yfinance() -> VolatilidadeSilenciosaData | None:
                 data = response.json()
                 successful_fetches += 1
 
-                for item in data.get("spark", {}).get("result", []):
-                    if not item.get("response") or not item.get("symbol"):
+                # O spark plano do Yahoo só traz fechamentos: abertura, máxima
+                # e mínima vêm do `chart` do papel (BACKLOG, Correções).
+                itens = completar_pelo_chart(
+                    itens_do_spark(data),
+                    ("open", "high", "low", "close"),
+                    "1d",
+                    "1d",
+                    client,
+                )
+                for item in itens:
+                    if not item.get("indicators") or not item.get("symbol"):
                         continue
 
                     symbol = item.get("symbol", "").replace(".SA", "")
@@ -39,15 +52,13 @@ def fetch_yfinance() -> VolatilidadeSilenciosaData | None:
                     if any(a["ticker"] == symbol for a in parsed_results):
                         continue
 
-                    symbol = item.get("symbol", "").replace(".SA", "")
-
                     try:
-                        quote = item["response"][0]["indicators"]["quote"][0]
+                        quote = item["indicators"]["quote"][0]
                         open_price = quote["open"][0]
                         high_price = quote["high"][0]
                         low_price = quote["low"][0]
                         close_price = quote["close"][0]
-                    except (KeyError, IndexError):
+                    except (KeyError, IndexError, TypeError):
                         continue
 
                     if (

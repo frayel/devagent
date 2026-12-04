@@ -5,7 +5,11 @@ import httpx
 
 from app.database import RadarShortSqueezeData, save_radar_short_squeeze_data
 from app.collectors.highlights import TICKERS
-from app.collectors.utils import fetch_with_retry
+from app.collectors.utils import (
+    completar_pelo_chart,
+    fetch_with_retry,
+    itens_do_spark,
+)
 from app.collectors import mt5
 
 logger = logging.getLogger(__name__)
@@ -24,16 +28,18 @@ def collect_and_save() -> bool:
             try:
                 response = fetch_with_retry(url, client=client)
                 data = response.json()
-                for item in data.get("spark", {}).get("result", []):
-                    if not item.get("response"):
-                        continue
+                # O spark plano do Yahoo só traz fechamentos: o volume vem do
+                # `chart` do papel (BACKLOG, Correções).
+                itens = completar_pelo_chart(
+                    itens_do_spark(data), ("close", "volume"), "1mo", "1d", client
+                )
+                for item in itens:
                     symbol = item.get("symbol", "").replace(".SA", "")
                     try:
-                        closes = item["response"][0]["indicators"]["quote"][0]["close"]
-                        volumes = item["response"][0]["indicators"]["quote"][0][
-                            "volume"
-                        ]
-                    except (KeyError, IndexError):
+                        quote = item["indicators"]["quote"][0]
+                        closes = quote["close"]
+                        volumes = quote["volume"]
+                    except (KeyError, IndexError, TypeError):
                         continue
 
                     # zip and filter Nones

@@ -7,7 +7,11 @@ import httpx
 
 from app.database import VolumeAlertsData, save_volume_alerts_data
 from app.collectors import mt5
-from app.collectors.utils import fetch_with_retry
+from app.collectors.utils import (
+    completar_pelo_chart,
+    fetch_with_retry,
+    itens_do_spark,
+)
 from app.collectors.highlights import TICKERS
 
 logger = logging.getLogger(__name__)
@@ -30,18 +34,18 @@ def fetch_yfinance() -> VolumeAlertsData | None:
                 data = response.json()
                 successful_fetches += 1
 
-                for item in data.get("spark", {}).get("result", []):
-                    if not item.get("response"):
-                        continue
-
+                # O spark plano do Yahoo só traz fechamentos: o volume vem do
+                # `chart` do papel (BACKLOG, Correções).
+                itens = completar_pelo_chart(
+                    itens_do_spark(data), ("volume",), "1mo", "1d", client
+                )
+                for item in itens:
                     symbol = item.get("symbol", "").replace(".SA", "")
 
                     try:
-                        timestamp = item["response"][0]["timestamp"]
-                        volumes = item["response"][0]["indicators"]["quote"][0][
-                            "volume"
-                        ]
-                    except KeyError:
+                        timestamp = item["timestamp"]
+                        volumes = item["indicators"]["quote"][0]["volume"]
+                    except (KeyError, IndexError, TypeError):
                         continue
 
                     # Filter out any None values for valid trading sessions
@@ -70,7 +74,7 @@ def fetch_yfinance() -> VolumeAlertsData | None:
                     ratio = last_volume / avg_volume
 
                     if ratio > 1.5:
-                        meta = item["response"][0].get("meta", {})
+                        meta = item.get("meta") or {}
                         price = meta.get("regularMarketPrice", 0.0)
 
                         parsed_results.append(

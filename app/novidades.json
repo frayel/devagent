@@ -2,6 +2,13 @@
   {
     "data": "2026-12-04",
     "tipo": "correcao",
+    "texto": "Short Squeeze, Armadilha de Abertura, Compradores de Fundo, Volatilidade Silenciosa e Alertas de Volume voltam a olhar as ações cuja cotação vem do Yahoo. Ficavam vazios desde 03/12.",
+    "onde": {"aba": "alertas", "aba_nome": "Alertas Intraday", "painel": "Radar de Short Squeeze"},
+    "pr": "#1109"
+  },
+  {
+    "data": "2026-12-04",
+    "tipo": "correcao",
     "texto": "Destaques, Dispersão, Motores do Índice, Força Relativa, Escudo contra Quedas e outros painéis voltam a aparecer quando a cotação vem do Yahoo. Ficavam vazios desde 03/12.",
     "onde": {"aba": "visao-geral", "aba_nome": "Visão Geral", "painel": "Motores do Índice"},
     "pr": "#1108"
