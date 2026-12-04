@@ -104,3 +104,6 @@
 
 - 2026-11-20: verifiquei #985, #990, #991, #992, #993, #994 e #995. `make verify`, `make smoke` e `make telas` limpos. Achado médio no #991 (card Assimetria diz "30 dias", a janela é de 30 pregões). #985 e #995 (sensor) sem defeito: "escondido" inclui payload ausente, e o registro da confluência lê só a data pedida.
 - Próxima verificação: ver se a janela da Assimetria foi alinhada ao rótulo.
+
+- 2026-12-04: verifiquei #1096, #1099 e #1101. `make verify`, `make smoke` e `make telas` limpos. Achado médio no #1096/#1099 (Exaustão de Alta sem OHLC no spark plano). #1101 sem defeito.
+- Próxima verificação: ver se Exaustão de Alta/Queda/Tendência saem da lista de radares escondidos depois de uma coleta com Yahoo plano.
