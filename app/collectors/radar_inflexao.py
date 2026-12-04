@@ -4,7 +4,7 @@ from datetime import datetime, timezone
 import httpx
 
 from app.collectors.highlights import TICKERS
-from app.collectors.utils import fetch_with_retry
+from app.collectors.utils import fetch_with_retry, resultado_do_spark
 from app.collectors import mt5
 
 logger = logging.getLogger(__name__)
@@ -23,7 +23,7 @@ def collect_and_save() -> bool:
             try:
                 response = fetch_with_retry(url, client=client)
                 data = response.json()
-                for item in data.get("spark", {}).get("result", []):
+                for item in resultado_do_spark(data):
                     if not item.get("response"):
                         continue
                     symbol = item.get("symbol", "").replace(".SA", "")

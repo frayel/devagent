@@ -4,7 +4,7 @@ import httpx
 
 from app.database import RotacaoCapitalData, save_rotacao_capital_data
 from app.collectors import mt5
-from app.collectors.utils import fetch_with_retry
+from app.collectors.utils import fetch_with_retry, resultado_do_spark
 
 logger = logging.getLogger(__name__)
 
@@ -24,7 +24,7 @@ def fetch_yfinance() -> RotacaoCapitalData | None:
             bancos_vars = []
             commodities_vars = []
 
-            for item in data.get("spark", {}).get("result", []):
+            for item in resultado_do_spark(data):
                 if not item.get("response"):
                     continue
                 meta = item["response"][0].get("meta", {})

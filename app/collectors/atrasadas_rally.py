@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 import httpx
 from app.database import AtrasadasRallyData, save_atrasadas_rally_data
 from app.collectors import mt5
-from app.collectors.utils import fetch_with_retry
+from app.collectors.utils import fetch_with_retry, resultado_do_spark
 from app.collectors.highlights import TICKERS
 
 logger = logging.getLogger(__name__)
@@ -53,7 +53,7 @@ def fetch_yfinance() -> AtrasadasRallyData | None:
                 response = fetch_with_retry(url, client=client)
                 data = response.json()
 
-                for item in data.get("spark", {}).get("result", []):
+                for item in resultado_do_spark(data):
                     if not item.get("response"):
                         continue
 

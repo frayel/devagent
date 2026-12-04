@@ -4,7 +4,7 @@ import statistics
 import httpx
 
 from app.database import save_radar_congestionamento_data
-from app.collectors.utils import fetch_with_retry
+from app.collectors.utils import fetch_with_retry, resultado_do_spark
 from app.collectors.highlights import TICKERS
 from app.services.sparkline import build_sparkline
 
@@ -30,10 +30,7 @@ def fetch_yfinance() -> None:
                 response = fetch_with_retry(url, client=client)
                 data = response.json()
 
-                if "spark" not in data or "result" not in data["spark"]:
-                    continue
-
-                for item in data["spark"]["result"]:
+                for item in resultado_do_spark(data):
                     if not item or "response" not in item or not item["response"]:
                         continue
 

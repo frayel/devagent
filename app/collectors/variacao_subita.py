@@ -7,7 +7,7 @@ import httpx
 
 from app.database import VariacaoSubitaData, save_variacao_subita_data
 from app.collectors import mt5
-from app.collectors.utils import fetch_with_retry
+from app.collectors.utils import fetch_with_retry, resultado_do_spark
 from app.collectors.highlights import TICKERS
 
 logger = logging.getLogger(__name__)
@@ -30,7 +30,7 @@ def fetch_yfinance() -> VariacaoSubitaData | None:
                 data = response.json()
                 successful_fetches += 1
 
-                for item in data.get("spark", {}).get("result", []):
+                for item in resultado_do_spark(data):
                     if not item.get("response"):
                         continue
 

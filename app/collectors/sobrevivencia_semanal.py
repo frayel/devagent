@@ -8,7 +8,7 @@ from app.database import (
     SobrevivenciaSemanalData,
 )
 from app.collectors import mt5
-from app.collectors.utils import fetch_with_retry
+from app.collectors.utils import fetch_with_retry, resultado_do_spark
 from app.collectors.highlights import TICKERS
 
 logger = logging.getLogger(__name__)
@@ -31,10 +31,7 @@ def coletar() -> SobrevivenciaSemanalData | None:
             resp = fetch_with_retry(url)
             data = resp.json()
 
-            if "spark" not in data or "result" not in data["spark"]:
-                continue
-
-            results = data["spark"]["result"]
+            results = resultado_do_spark(data)
 
             for result in results:
                 symbol = result.get("symbol", "").replace(".SA", "")

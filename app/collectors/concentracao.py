@@ -8,7 +8,7 @@ from app.database import (
 )
 from app.collectors import mt5
 from app.collectors.pesos_ibovespa import PESOS_IBOVESPA
-from app.collectors.utils import fetch_with_retry
+from app.collectors.utils import fetch_with_retry, resultado_do_spark
 
 logger = logging.getLogger(__name__)
 
@@ -22,7 +22,7 @@ def _historico(url: str) -> dict | None:
     """Último fechamento e o anterior de cada símbolo da resposta do `spark`."""
     response = fetch_with_retry(url)
     data = response.json()
-    results = data.get("spark", {}).get("result", [])
+    results = resultado_do_spark(data)
     if not results:
         return None
 

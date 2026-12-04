@@ -7,7 +7,11 @@ import httpx
 
 from app.database import HighlightsData, save_highlights_data
 from app.collectors import mt5
-from app.collectors.utils import fetch_with_retry, fechamento_anterior
+from app.collectors.utils import (
+    fechamento_anterior,
+    fetch_with_retry,
+    resultado_do_spark,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -70,7 +74,7 @@ def consultar_segunda_fonte(
                 )
                 if resp.status_code == 200:
                     data = resp.json()
-                    res = data.get("spark", {}).get("result", [])
+                    res = resultado_do_spark(data)
                     if res and res[0].get("response"):
                         item = res[0]["response"][0]
                         meta2 = item.get("meta", {})
@@ -158,7 +162,7 @@ def fetch_yfinance() -> HighlightsData | None:
                 response = fetch_with_retry(url, client=client)
                 data = response.json()
 
-                for item in data.get("spark", {}).get("result", []):
+                for item in resultado_do_spark(data):
                     if not item.get("response"):
                         continue
 
