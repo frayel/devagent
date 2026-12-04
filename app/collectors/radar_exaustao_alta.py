@@ -7,7 +7,10 @@ import httpx
 
 from app.collectors import mt5
 from app.collectors.highlights import TICKERS
-from app.collectors.utils import fetch_historico_diario_yfinance_spark
+from app.collectors.utils import (
+    completar_pelo_chart,
+    fetch_historico_diario_yfinance_spark,
+)
 from app.database import ExaustaoAltaData, save_exaustao_alta_data
 
 logger = logging.getLogger(__name__)
@@ -33,13 +36,22 @@ def _barras_validas(item: dict) -> list[tuple[float, float, float]]:
 def fetch_yfinance() -> ExaustaoAltaData | None:
     parsed_results = []
     successful_fetches = 0
+    avaliados = 0
 
     with httpx.Client(timeout=10.0) as client:
         try:
-            results = fetch_historico_diario_yfinance_spark(TICKERS, "5d", "1d", client)
+            results = completar_pelo_chart(
+                fetch_historico_diario_yfinance_spark(TICKERS, "5d", "1d", client),
+                ("open", "high", "close"),
+                "5d",
+                "1d",
+                client,
+            )
             for item in results:
                 symbol = item.get("symbol", "").replace(".SA", "")
                 barras = _barras_validas(item)
+                if barras:
+                    avaliados += 1
                 if len(barras) < 2:
                     continue
 
@@ -65,7 +77,10 @@ def fetch_yfinance() -> ExaustaoAltaData | None:
                             "variacao": variacao * 100,
                         }
                     )
-            successful_fetches += 1
+            # Issue #1104: sem nenhum papel com abertura, máxima e fechamento, o
+            # card diria "sem exaustão hoje" sem ter avaliado papel algum.
+            if avaliados:
+                successful_fetches += 1
         except httpx.HTTPError as e:
             logger.error(f"Error fetching from yfinance: {e}")
 
