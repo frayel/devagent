@@ -27,7 +27,9 @@ FONTES: tuple[tuple[str, str], ...] = (
 )
 MT5 = "MetaTrader 5"
 
-_SEGREDO = re.compile(r"([?&](?:token|key|apikey)=)[^&\"\s]+", re.I)
+# `\b` cobre o segredo na query (`?token=`) e também solto, como numa chave
+# de JSON que entra na forma de uma resposta não lida (spec 211).
+_SEGREDO = re.compile(r"(\b(?:token|key|apikey)=)[^&\"\s]+", re.I)
 
 
 @dataclass
@@ -45,11 +47,22 @@ class Fonte:
     # existe: o defeito está em quem pediu, não na integração.
     graves: list[bool] = field(default_factory=list)
     endpoints: dict[str, dict] = field(default_factory=dict)
+    # Respostas 200 num formato que o sistema não lê (spec 211). Não mexem em
+    # `sucessos` nem em `recentes`: a chamada HTTP deu certo.
+    nao_lidos_seguidos: int = 0
+    primeiro_nao_lido: datetime | None = None
+    ultimo_nao_lido: datetime | None = None
+    forma_nao_lida: str | None = None
 
 
 _fontes: dict[str, Fonte] = {}
 _trava = threading.Lock()
 MAX_RECENTES = 20
+
+
+def _agora() -> datetime:
+    """Relógio do registro; os testes o fixam com `monkeypatch`."""
+    return datetime.now(timezone.utc)
 
 
 def nome_da_fonte(dominio: str) -> str:
@@ -153,7 +166,7 @@ def _anotar_endpoint(
 
 
 def sucesso(nome: str, quando: datetime | None = None, url: str | None = None) -> None:
-    quando = quando or datetime.now(timezone.utc)
+    quando = quando or _agora()
     with _trava:
         f = _fonte(nome)
         f.sucessos += 1
@@ -172,7 +185,7 @@ def falha(
     corpo: str | None = None,
     status: int | None = None,
 ) -> None:
-    quando = quando or datetime.now(timezone.utc)
+    quando = quando or _agora()
     with _trava:
         f = _fonte(nome)
         f.falhas += 1
@@ -181,6 +194,26 @@ def falha(
         _anotar(f, False, grave)
         if url:
             _anotar_endpoint(f, url, status=status, corpo=corpo, ok=False)
+
+
+def lido(nome: str) -> None:
+    """A fonte respondeu num formato que o sistema lê: zera a sequência."""
+    with _trava:
+        f = _fonte(nome)
+        f.nao_lidos_seguidos = 0
+        f.primeiro_nao_lido = None
+
+
+def nao_lido(nome: str, forma: str, quando: datetime | None = None) -> None:
+    """A fonte respondeu 200 num formato que o sistema não lê (spec 211)."""
+    quando = quando or _agora()
+    with _trava:
+        f = _fonte(nome)
+        if f.nao_lidos_seguidos == 0:
+            f.primeiro_nao_lido = quando
+        f.nao_lidos_seguidos += 1
+        f.ultimo_nao_lido = quando
+        f.forma_nao_lida = mascarar(forma)
 
 
 def fontes() -> dict[str, Fonte]:
@@ -206,6 +239,10 @@ def fontes() -> dict[str, Fonte]:
                     }
                     for k, v in f.endpoints.items()
                 },
+                f.nao_lidos_seguidos,
+                f.primeiro_nao_lido,
+                f.ultimo_nao_lido,
+                f.forma_nao_lida,
             )
             for nome, f in _fontes.items()
         }

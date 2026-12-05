@@ -247,7 +247,58 @@ async def async_fetch_with_retry(
     raise Exception(f"Failed to fetch {safe_url} after {max_retries} attempts")
 
 
-def itens_do_spark(data: dict) -> list[dict]:
+SPARK_ENDPOINT = "/v8/finance/spark"
+NAO_LIDO = "nao_lido"
+LIDO = "lido"
+VAZIO = "vazio"
+
+
+def _chaves(d: dict, n: int) -> str:
+    chaves = [str(k)[:30] for k in list(d)[:n]]
+    texto = ", ".join(chaves)
+    return texto + " …" if len(d) > n else texto
+
+
+def forma_da_resposta(data: object) -> str:
+    """Só as chaves (nunca valores) de uma resposta, para o `/sistema` (spec 211)."""
+    if not isinstance(data, dict):
+        return type(data).__name__
+    forma = _chaves(data, 3)
+    primeiro = next(iter(data.values()), None)
+    if isinstance(primeiro, dict):
+        forma += " → " + _chaves(primeiro, 5)
+    return registro_fontes.mascarar(forma)
+
+
+def classificar_spark(data: object) -> str:
+    """`lido`, `vazio` ou `nao_lido`: o leitor do spark reconhece o formato?"""
+    if not isinstance(data, dict):
+        return NAO_LIDO
+    if not data:
+        return VAZIO
+    spark = data.get("spark")
+    if isinstance(spark, dict) and ("result" in spark or "error" in spark):
+        return LIDO
+    if any(
+        isinstance(v, dict) and ("close" in v or "timestamp" in v)
+        for v in data.values()
+    ):
+        return LIDO
+    return NAO_LIDO
+
+
+def _anotar_formato_spark(data: object, resposta: httpx.Response) -> None:
+    # A resposta montada pelo MetaTrader 5 não diz nada sobre o Yahoo.
+    if "X-Fonte" in resposta.headers:
+        return
+    classe = classificar_spark(data)
+    if classe == LIDO:
+        registro_fontes.lido("Yahoo Finance")
+    elif classe == NAO_LIDO:
+        registro_fontes.nao_lido("Yahoo Finance", forma_da_resposta(data))
+
+
+def itens_do_spark(data: dict, resposta: httpx.Response | None = None) -> list[dict]:
     """Os itens de uma resposta do `/v8/finance/spark`, num formato só.
 
     Cada item sai plano, como o `chart.result[0]` do Yahoo e o item do cache
@@ -260,7 +311,13 @@ def itens_do_spark(data: dict) -> list[dict]:
     - o plano (`{"PETR4.SA": {"timestamp": [...], "close": [...]}}`), que o
       Yahoo devolve desde pelo menos 03/12/2026. Ele só traz fechamentos: os
       consumidores que pedem abertura, máxima ou volume pulam o papel.
+
+    Com a `resposta` HTTP, anota no `registro_fontes` se o Yahoo respondeu num
+    formato que o leitor reconhece (spec 211): um 200 que vira lista vazia sem
+    erro aparece no `/sistema` com a forma que chegou.
     """
+    if resposta is not None:
+        _anotar_formato_spark(data, resposta)
     itens: list[dict] = []
     spark = data.get("spark") if isinstance(data, dict) else None
     if isinstance(spark, dict):
@@ -484,7 +541,7 @@ def fetch_historico_diario_yfinance_spark(
             response = fetch_with_retry(url, client=client)
             data = response.json()
 
-            for item in itens_do_spark(data):
+            for item in itens_do_spark(data, response):
                 symbol = item.get("symbol", "").replace(".SA", "")
 
                 registrar_falha_simbolo("yfinance", symbol, sucesso=True)

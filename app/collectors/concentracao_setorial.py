@@ -66,7 +66,7 @@ def fetch_yfinance() -> tuple[dict[str, float], dict[str, float]] | None:
                 response = fetch_with_retry(url, client=client)
                 data = response.json()
 
-                itens = itens_do_spark(data)
+                itens = itens_do_spark(data, response)
                 # O spark plano do Yahoo não traz o volume do dia: o papel sem
                 # `regularMarketVolume` no `meta` completa pelo `chart`
                 # (BACKLOG, Correções). A variação sai do spark mesmo.

@@ -2,6 +2,13 @@
   {
     "data": "2026-12-05",
     "tipo": "novidade",
+    "texto": "A página Sistema avisa quando o Yahoo Finance responde as cotações num formato que o painel não entende, com o horário e o formato que chegou, em vez de deixar os radares vazios sem explicação.",
+    "onde": {"pagina": "/sistema", "pagina_nome": "Sistema", "painel": "Integrações externas"},
+    "spec": "211"
+  },
+  {
+    "data": "2026-12-05",
+    "tipo": "novidade",
     "texto": "O card Clima Global diz como estava o humor lá fora quando a B3 abriu e se ele virou desde então, por exemplo \"Na abertura (10h05): Neutro · agora (14h20): Defensivo\".",
     "onde": {"aba": "visao-geral", "aba_nome": "Visão Geral", "painel": "Clima Global"},
     "spec": "210"

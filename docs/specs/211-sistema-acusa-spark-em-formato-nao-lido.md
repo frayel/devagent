@@ -1,7 +1,7 @@
 ---
 id: 211
 titulo: O /sistema acusa quando o Yahoo responde o spark num formato que o sistema não lê
-status: ready
+status: done
 esforco: P
 gaveta: capacidade nova
 aceite: tests/test_aceite_211.py
