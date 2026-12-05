@@ -34,7 +34,11 @@ def collect_and_save() -> bool:
                 # O spark plano do Yahoo só traz fechamentos: abertura e máxima
                 # vêm do `chart` do papel (BACKLOG, Correções).
                 itens = completar_pelo_chart(
-                    itens_do_spark(data), ("open", "high", "close"), "2d", "1d", client
+                    itens_do_spark(data, resp),
+                    ("open", "high", "close"),
+                    "2d",
+                    "1d",
+                    client,
                 )
                 for result in itens:
                     symbol = result.get("symbol", "").replace(".SA", "")

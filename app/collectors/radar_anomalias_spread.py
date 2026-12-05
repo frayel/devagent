@@ -32,8 +32,9 @@ def fetch_yfinance() -> RadarAnomaliasSpreadData | None:
     url = f"https://query1.finance.yahoo.com/v8/finance/spark?symbols={tickers_str}&range=1d&interval=1d"
     try:
         with httpx.Client(timeout=10.0) as client:
-            data = fetch_with_retry(url, client=client).json()
-            itens = itens_do_spark(data)
+            response = fetch_with_retry(url, client=client)
+            data = response.json()
+            itens = itens_do_spark(data, response)
             # O spark plano do Yahoo não traz máxima nem mínima: o papel sem
             # elas no `meta` completa pelo `chart` (BACKLOG, Correções).
             com_faixa = [i for i in itens if _tem_faixa(i)]

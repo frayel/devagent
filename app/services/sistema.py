@@ -897,8 +897,14 @@ def _item_da_fonte(nome: str, fonte: Any, papel: str, agora: datetime) -> Item:
             nivel = _pior([nivel, ATENCAO])
             alerta = f"Sem cotação no Yahoo: {', '.join(suspensos_yahoo)}. Verifique a composição do Ibovespa."
             detalhe = f"{papel}. {alerta}" if papel else alerta
+    nao_lidos = getattr(fonte, "nao_lidos_seguidos", 0) or 0
+    if nao_lidos and not texto_problema:
+        nivel = PROBLEMA if nao_lidos >= 3 else _pior([nivel, ATENCAO])
     if texto_problema:
         detalhe = f"{papel}. {texto_problema}" if papel else texto_problema
+    elif nao_lidos:
+        formato = _texto_nao_lido(fonte, nao_lidos)
+        detalhe = f"{papel}. {formato}" if papel else formato
     elif fonte.ultima_falha:
         erro = f"Última falha {hora_brt(fonte.ultima_falha)}: {fonte.ultimo_erro}"
 
@@ -921,9 +927,33 @@ def _item_da_fonte(nome: str, fonte: Any, papel: str, agora: datetime) -> Item:
         detalhe = f"{papel}. {erro}" if papel else erro
 
     quando = max(
-        (d for d in (fonte.ultimo_sucesso, fonte.ultima_falha) if d), default=None
+        (
+            d
+            for d in (
+                fonte.ultimo_sucesso,
+                fonte.ultima_falha,
+                getattr(fonte, "ultimo_nao_lido", None),
+            )
+            if d
+        ),
+        default=None,
     )
     return Item(nome, nivel, resumo, detalhe, quando.isoformat() if quando else None)
+
+
+def _texto_nao_lido(fonte: Any, nao_lidos: int) -> str:
+    """O spark respondeu 200 num formato que o leitor não reconhece (spec 211)."""
+    forma = getattr(fonte, "forma_nao_lida", None) or "?"
+    if nao_lidos == 1:
+        hora = hora_brt(fonte.ultimo_nao_lido, com_data=False)
+        quando = f"respondeu às {hora}"
+    else:
+        hora = hora_brt(fonte.primeiro_nao_lido, com_data=False)
+        quando = f"respondeu {nao_lidos} vezes seguidas, desde {hora},"
+    return (
+        f"O /v8/finance/spark {quando} num formato que o sistema não lê "
+        f"(forma: {forma}); os radares que leem o spark ficam vazios sem erro."
+    )
 
 
 # --------------------------------------------------------------------------

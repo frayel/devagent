@@ -67,14 +67,15 @@ def fetch_mt5() -> list[dict] | None:
         for i in range(0, len(TICKERS), LOTE):
             simbolos = ",".join(f"{t}.SA" for t in TICKERS[i : i + LOTE])
             try:
-                dados = fetch_with_retry(SPARK.format(simbolos)).json()
+                resposta = fetch_with_retry(SPARK.format(simbolos))
+                dados = resposta.json()
             except (httpx.HTTPError, ValueError) as e:
                 logger.error("Concentração de ordens: MT5 falhou: %s", e)
                 continue
             # Só o `meta` do MetaTrader 5 traz `regularMarketTrades`. Se ele
             # não atende e o Yahoo responde (aninhado ou plano), o papel fica
             # sem negócios e `calcular` o pula: nada de inventar a contagem.
-            for item in itens_do_spark(dados):
+            for item in itens_do_spark(dados, resposta):
                 meta = item.get("meta") or {}
                 if not meta:
                     continue

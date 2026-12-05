@@ -34,7 +34,11 @@ def fetch_yfinance() -> CompradoresFundoData | None:
                 # O spark plano do Yahoo só traz fechamentos: abertura e mínima
                 # vêm do `chart` do papel (BACKLOG, Correções).
                 itens = completar_pelo_chart(
-                    itens_do_spark(data), ("open", "low", "close"), "1d", "1d", client
+                    itens_do_spark(data, response),
+                    ("open", "low", "close"),
+                    "1d",
+                    "1d",
+                    client,
                 )
                 for item in itens:
                     symbol = item.get("symbol", "").replace(".SA", "")

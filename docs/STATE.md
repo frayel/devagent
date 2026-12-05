@@ -22,6 +22,9 @@ Problemas da página de saúde cuja causa está fora do repositório. Cada um tr
 A demora de cerca de 1,2 s para abrir conexão com o Postgres (issue #913) foi aceita pelo dono do produto em 16/11: o `/sistema` só a mostra no detalhe do item *Banco de dados*, sem Atenção.
 
 ## Implementado
+- [Capacidade nova] Spec 211 - O /sistema acusa quando o Yahoo responde o spark num formato que o sistema não lê:
+  - `app/collectors/utils.py`: `itens_do_spark(data, resposta=None)` classifica a resposta do Yahoo (`classificar_spark`: lido, vazio ou não lido) e anota no `registro_fontes` a forma que chegou (`forma_da_resposta`, só chaves, cortadas e mascaradas); a resposta com `X-Fonte` (MetaTrader 5) é ignorada. Todos os chamadores em `app/collectors/` passam a resposta.
+  - `app/collectors/registro_fontes.py`: `nao_lidos_seguidos`, `primeiro_nao_lido`, `ultimo_nao_lido`, `forma_nao_lida`, `lido`/`nao_lido` e o relógio `_agora()`. `app/services/sistema.py`: o item *Yahoo Finance* fica em Atenção com 1 ou 2 respostas não lidas seguidas e em Problema com 3, com a forma no detalhe. Aceite em `tests/test_aceite_211.py`.
 - [Capacidade nova] Spec 210 - O Clima Global diz como estava o humor lá fora na abertura:
   - `app/database.py`: `ClimaGlobalData.abertura` e `save_clima_global_data`, que guarda a primeira leitura do pregão às 10h BRT ou depois e a copia nas leituras seguintes do mesmo `data_referencia`.
   - `app/main.py`: `_clima_abertura_view` (linha do card, some quando a abertura é a leitura atual) e `_clima_abertura_api` (`paineis.clima_global.abertura` no `/api/snapshot`); `app/templates/index.html` mostra a linha abaixo dos KPIs. Contrato em `auditoria/README.md`. Aceite em `tests/test_aceite_210.py`.

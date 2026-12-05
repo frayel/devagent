@@ -36,7 +36,7 @@ def fetch_yfinance() -> VolatilidadeSilenciosaData | None:
                 # O spark plano do Yahoo só traz fechamentos: abertura, máxima
                 # e mínima vêm do `chart` do papel (BACKLOG, Correções).
                 itens = completar_pelo_chart(
-                    itens_do_spark(data),
+                    itens_do_spark(data, response),
                     ("open", "high", "low", "close"),
                     "1d",
                     "1d",
