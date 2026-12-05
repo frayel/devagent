@@ -10,7 +10,6 @@ Uma lista só, em ordem de prioridade. Consolidada em 15/11/2026 a partir de 318
 - Prioridade: o que mostra número errado ao usuário, depois o que tem medida que sustenta, depois o que só este sistema pode fazer (o próprio histórico), depois o resto.
 
 ## Correções (prioridade sobre qualquer feature)
-- **O spark não grava no cache de séries.** `fetch_historico_diario_yfinance_spark` não chama mais `save_historico_diario` (nunca gravou: o item aninhado não tinha `indicators` no topo). Gravar exige antes que `get_historico_diario` confira se a série cobre a janela pedida: `series_diarias` é por papel e pregão, sem janela, e 10 pregões gravados pelo `faca_caindo` responderiam como cache ao pedido de 3 meses da `assimetria_risco_retorno`, que descarta série com menos de 30 pregões.
 
 ## Fila
 

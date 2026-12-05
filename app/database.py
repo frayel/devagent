@@ -2,7 +2,7 @@ import sqlite3
 import json
 from dataclasses import dataclass, fields
 import os
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from app.calendario import BRT
 
 DB_PATH = os.environ.get("DATABASE_PATH", "data.db")
@@ -1631,9 +1631,122 @@ def serie_vencida(
     return criado_em < fechamento
 
 
+# Dias corridos que a série precisa cobrir, por `range` do Yahoo, para servir
+# de cache a um pedido dele: um pouco menos que o mês ou o ano do calendário,
+# para o pregão que cai no fim de semana ou no feriado não reprovar a série.
+_DIAS_EXIGIDOS = {"1mo": 28, "3mo": 89, "6mo": 180, "1y": 360, "2y": 725}
+
+
+def _pregoes_do_range(range_str: str) -> int | None:
+    """`5d` → 5. O `range` em dias do Yahoo conta pregões, não dias corridos."""
+    if range_str.endswith("d") and range_str[:-1].isdigit():
+        return max(int(range_str[:-1]), 1)
+    return None
+
+
+def _ultimo_pregao_da_serie(agora: datetime) -> date:
+    """O pregão mais novo que uma série diária pode trazer agora."""
+    from app.calendario import mercado_aberto, pregao_corrente, ultimo_pregao_fechado
+
+    if mercado_aberto(agora):
+        return pregao_corrente(agora)
+    return ultimo_pregao_fechado(agora)
+
+
+def primeiro_pregao_exigido(range_str: str, agora: datetime) -> date | None:
+    """O pregão mais antigo que uma série precisa ter para cobrir o `range`.
+
+    `None` quando o `range` não tem janela conhecida (`max`): nenhuma série
+    gravada prova que cobre o pedido.
+    """
+    from datetime import timedelta
+
+    from app.calendario import BRT, e_pregao, pregao_anterior
+
+    ultimo = _ultimo_pregao_da_serie(agora)
+    n = _pregoes_do_range(range_str)
+    if n is not None:
+        primeiro = ultimo
+        for _ in range(n - 1):
+            primeiro = pregao_anterior(primeiro)
+        return primeiro
+    hoje = agora.astimezone(BRT).date()
+    if range_str == "ytd":
+        alvo = date(hoje.year, 1, 1)
+    elif range_str in _DIAS_EXIGIDOS:
+        alvo = hoje - timedelta(days=_DIAS_EXIGIDOS[range_str])
+    else:
+        return None
+    while not e_pregao(alvo) and alvo < ultimo:
+        alvo += timedelta(days=1)
+    return alvo
+
+
+def _serie_do_b3(ticker: str) -> bool:
+    """Papel da B3 segue o calendário dela; índice estrangeiro e câmbio, não."""
+    return ticker == "^BVSP" or not ("^" in ticker or "=" in ticker)
+
+
+def serie_cobre(
+    ticker: str,
+    barras: list[dict],
+    primeiro: date | None,
+    campos: tuple[str, ...] = ("close",),
+) -> bool:
+    """A série gravada responde por inteiro a um pedido que começa em `primeiro`?
+
+    `series_diarias` guarda barras por papel e pregão, sem a janela do pedido
+    que as gravou. Dez pregões gravados pelo `faca_caindo` não podem responder
+    ao pedido de três meses da `assimetria_risco_retorno`, nem o fechamento que
+    o spark gravou ao pedido do `chart`, que lê abertura, máxima e volume. A
+    série cobre quando começa até `primeiro`, não pula pregão da B3 entre ele e
+    a última barra e toda barra da janela traz os `campos` pedidos.
+    """
+    from datetime import timedelta
+
+    from app.calendario import e_pregao
+
+    if primeiro is None:
+        return False
+    datas: set[date] = set()
+    for b in barras:
+        try:
+            d = date.fromisoformat(str(b.get("data"))[:10])
+        except ValueError:
+            return False
+        if d < primeiro:
+            continue
+        if any(b.get(c) is None for c in campos):
+            return False
+        datas.add(d)
+    if not datas or not any(
+        date.fromisoformat(str(b.get("data"))[:10]) <= primeiro for b in barras
+    ):
+        return False
+    if not _serie_do_b3(ticker):
+        return True
+    d, ultima = primeiro, max(datas)
+    while d <= ultima:
+        if e_pregao(d) and d not in datas:
+            return False
+        d += timedelta(days=1)
+    return True
+
+
 def get_historico_diario(
-    tickers: list[str], range_str: str, interval: str, max_age_minutes: int = 15
+    tickers: list[str],
+    range_str: str,
+    interval: str,
+    max_age_minutes: int = 15,
+    exigir_cobertura: tuple[str, ...] | None = None,
 ) -> dict[str, dict]:
+    """Séries diárias gravadas, no formato plano do spark do Yahoo.
+
+    Com `exigir_cobertura` (os campos que o pedido lê), só sai o papel cuja
+    série cobre a janela do `range` inteira (`serie_cobre`): é o modo dos
+    coletores, que caem na rede quando o cache não cobre. Sem ele, sai o que
+    houver na janela, como o Consultor espera.
+    """
     from datetime import date, datetime, timedelta, timezone
     from app.banco import ler_series
     from app.calendario import mercado_aberto
@@ -1643,10 +1756,13 @@ def get_historico_diario(
     is_aberto = mercado_aberto(agora)
 
     hoje = date.today()
+    pregoes = _pregoes_do_range(range_str)
     if range_str == "1d":
         inicio = hoje - timedelta(days=5)
     elif range_str == "5d":
         inicio = hoje - timedelta(days=10)
+    elif pregoes is not None:
+        inicio = primeiro_pregao_exigido(range_str, agora) or hoje
     elif range_str == "1mo":
         inicio = hoje - timedelta(days=35)
     elif range_str == "3mo":
@@ -1678,10 +1794,12 @@ def get_historico_diario(
                 closes = [b.get("close") for b in barras]
                 quote_dict = {"close": closes}
                 if "open" in barras[0]:
-                    quote_dict["open"] = [b.get("open", 0) for b in barras]
-                    quote_dict["high"] = [b.get("high", 0) for b in barras]
-                    quote_dict["low"] = [b.get("low", 0) for b in barras]
-                    quote_dict["volume"] = [b.get("volume", 0) for b in barras]
+                    # Barra só com fechamento (gravada pelo spark) fica `None`
+                    # nos outros campos, nunca zero: zero vira mínima falsa.
+                    quote_dict["open"] = [b.get("open") for b in barras]
+                    quote_dict["high"] = [b.get("high") for b in barras]
+                    quote_dict["low"] = [b.get("low") for b in barras]
+                    quote_dict["volume"] = [b.get("volume") for b in barras]
 
                 timestamps = []
                 for b in barras:
@@ -1708,6 +1826,7 @@ def get_historico_diario(
                     "timestamp": timestamps,
                     "indicators": {"quote": [quote_dict]},
                     "metadata": {"criado_em": max_criado} if max_criado else {},
+                    "_barras": barras,
                 }
                 result[ticker] = spark_like_item
 
@@ -1715,6 +1834,7 @@ def get_historico_diario(
         if len(_historico_diario_cache) > 128:
             _historico_diario_cache.pop(next(iter(_historico_diario_cache)))
 
+    primeiro = primeiro_pregao_exigido(range_str, agora) if exigir_cobertura else None
     final_result = {}
     for ticker, spark_data in result.items():
         if "metadata" in spark_data and "criado_em" in spark_data["metadata"]:
@@ -1723,7 +1843,11 @@ def get_historico_diario(
                 criado_em, agora, max_age_minutes, is_aberto
             ):
                 continue
-        final_result[ticker] = spark_data
+        if exigir_cobertura and not serie_cobre(
+            ticker, spark_data.get("_barras") or [], primeiro, exigir_cobertura
+        ):
+            continue
+        final_result[ticker] = {k: v for k, v in spark_data.items() if k != "_barras"}
 
     return final_result
 
@@ -1751,11 +1875,14 @@ def save_historico_diario(
                 continue
             data = dt.fromtimestamp(times[i], tz=timezone.utc).strftime("%Y-%m-%d")
             barra = {"data": data, "close": closes[i]}
-            if "open" in quote and quote["open"][i] is not None:
-                barra["open"] = quote["open"][i]
-                barra["high"] = quote["high"][i]
-                barra["low"] = quote["low"][i]
-                barra["volume"] = quote["volume"][i]
+            # O spark plano só traz fechamento: a barra fica sem os outros
+            # campos, e `serie_cobre` não a deixa responder a quem os lê.
+            extras = {
+                c: (quote.get(c) or [])[i] if i < len(quote.get(c) or []) else None
+                for c in ("open", "high", "low", "volume")
+            }
+            if all(v is not None for v in extras.values()):
+                barra.update(extras)
             barras.append(barra)
 
         gravar_serie(ticker, barras)

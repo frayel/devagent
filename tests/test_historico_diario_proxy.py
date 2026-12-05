@@ -5,8 +5,12 @@ from app.database import save_historico_diario
 from app.collectors.utils import fetch_historico_diario_yfinance_spark
 
 
-def _bloco(simbolo: str, n: int = 10) -> dict:
-    """Bloco de `chart.result[0]`, o formato que `save_historico_diario` grava."""
+def _bloco(simbolo: str, n: int = 45) -> dict:
+    """Bloco de `chart.result[0]`, o formato que `save_historico_diario` grava.
+
+    45 dias corridos até ontem: a série cobre a janela de `1mo` inteira, senão
+    o cache não responde por ela (`serie_cobre`).
+    """
     ontem = datetime.now(timezone.utc).replace(
         hour=13, minute=0, second=0, microsecond=0
     ) - timedelta(days=1)

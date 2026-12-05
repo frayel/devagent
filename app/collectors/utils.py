@@ -353,8 +353,7 @@ def completar_pelo_chart(
     O spark plano do Yahoo só traz fechamentos (`itens_do_spark`). Quem precisa
     de abertura, máxima ou volume pede ao `chart`, que atende um símbolo por
     chamada e passa antes pelo MetaTrader 5 (`fetch_with_retry`). A resposta não
-    vai para o cache de séries, pelo mesmo motivo do spark (*Correções* do
-    BACKLOG). O item que o `chart` também não completa fica como veio, e o
+    vai para o cache de séries: ela completa um papel da rodada e mais nada. O item que o `chart` também não completa fica como veio, e o
     consumidor o pula (issue #1104).
     """
     completos: list[dict] = []
@@ -412,21 +411,38 @@ def valor_do_dia(item: dict, chave_meta: str, campo: str) -> float | None:
 
 
 def fetch_historico_diario_yfinance_spark(
-    symbols: list[str], range_str: str, interval: str, client: httpx.Client
+    symbols: list[str],
+    range_str: str,
+    interval: str,
+    client: httpx.Client,
+    usar_cache: bool = True,
 ) -> list[dict]:
     """Séries diárias dos símbolos: cache de séries primeiro, spark depois.
 
     Todo item sai no formato plano de `itens_do_spark`, venha do cache ou da
-    rede, e os consumidores leem `item["indicators"]["quote"][0]`.
+    rede, e os consumidores leem `item["indicators"]["quote"][0]`. O cache só
+    responde pelo papel cuja série cobre a janela do `range` inteira
+    (`app.database.serie_cobre`), e o que vem da rede vai para ele. Quem lê o
+    `meta` da fonte, que o cache não guarda, pede `usar_cache=False`.
     """
-    from app.database import get_historico_diario
+    import json
+    from datetime import datetime, timezone
+
+    from app.database import get_historico_diario, save_historico_diario
     from app.database import registrar_falha_simbolo, is_simbolo_suspenso
 
     # Filtrar suspensos
     valid_symbols = [s for s in symbols if not is_simbolo_suspenso("yfinance", s)]
+    pedido = {s.replace(".SA", ""): s for s in valid_symbols}
 
     # 1. Check cache
-    cached_data = get_historico_diario(valid_symbols, range_str, interval)
+    cached_data = (
+        get_historico_diario(
+            valid_symbols, range_str, interval, exigir_cobertura=("close",)
+        )
+        if usar_cache
+        else {}
+    )
     missing_symbols = [s for s in valid_symbols if s not in cached_data]
 
     all_results = []
@@ -467,10 +483,13 @@ def fetch_historico_diario_yfinance_spark(
                 symbol = item.get("symbol", "").replace(".SA", "")
 
                 registrar_falha_simbolo("yfinance", symbol, sucesso=True)
-                # Não grava no cache de séries: o item aninhado nunca foi
-                # gravado (`save_historico_diario` lê `indicators` no item), e
-                # gravar agora deixaria uma janela curta (10 pregões) responder
-                # como cache a um pedido longo (3 meses). Ver *Correções*.
+                save_historico_diario(
+                    pedido.get(symbol, symbol),
+                    range_str,
+                    interval,
+                    json.dumps(item),
+                    datetime.now(timezone.utc),
+                )
                 all_results.append(item)
         except httpx.HTTPStatusError as e:
             if e.response.status_code == 404:
@@ -513,7 +532,11 @@ def fetch_historico_diario_yfinance_chart(
         return None
 
     cached_data = get_historico_diario(
-        [symbol], range_str, interval, max_age_minutes=max_age_minutes
+        [symbol],
+        range_str,
+        interval,
+        max_age_minutes=max_age_minutes,
+        exigir_cobertura=("close", "open", "high", "low", "volume"),
     )
     if symbol in cached_data:
         return cached_data[symbol]

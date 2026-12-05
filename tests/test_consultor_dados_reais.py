@@ -15,8 +15,9 @@ from app.consultor.calculador import calcular_consultor
 from app.consultor.universo import CARTEIRA_IBOVESPA
 
 
-def _serie(inicio: float, passo: float, n: int = 300) -> dict:
-    # Termina ontem: a série precisa caber na janela de 2 anos do calculador.
+def _serie(inicio: float, passo: float, n: int = 760) -> dict:
+    # Termina ontem e começa antes da janela de 2 anos: o cache do `chart` só
+    # responde pela série que cobre a janela inteira (`serie_cobre`).
     hoje = datetime.now(timezone.utc).replace(
         hour=13, minute=0, second=0, microsecond=0
     )
