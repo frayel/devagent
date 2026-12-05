@@ -38,11 +38,16 @@ def _get_domain(url: str) -> str:
     return urlparse(url).netloc
 
 
-def _enforce_rate_limit(domain: str) -> None:
-    """Reserva o próximo horário livre do domínio e dorme até ele, fora da trava."""
+def _enforce_rate_limit(domain: str, intervalo: float | None = None) -> None:
+    """Reserva o próximo horário livre do domínio e dorme até ele, fora da trava.
+
+    `intervalo` é a pausa entre pedidos ao domínio; `None` quer dizer `MIN_DELAY`,
+    lido agora (o servidor MT5 do projeto tem pausa própria, ADR 010).
+    """
+    pausa = MIN_DELAY if intervalo is None else intervalo
     with _trava_rate_limit:
         now = time.time()
-        reserva = max(now, _last_request_time.get(domain, 0.0) + MIN_DELAY)
+        reserva = max(now, _last_request_time.get(domain, 0.0) + pausa)
         _last_request_time[domain] = reserva
     espera = reserva - now
     if espera > 0:

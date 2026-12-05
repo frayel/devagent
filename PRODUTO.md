@@ -87,7 +87,7 @@ Sugestões de incrementos. São ponto de partida, não plano: o Passo 7 pode reo
 
 - Prefira APIs oficiais ou públicas. Recorra a scraping só quando não houver alternativa, e registre a decisão na spec.
 - Respeite `robots.txt` e os termos de uso. Se uma fonte proibir coleta automatizada, não a use.
-- No máximo 1 requisição a cada 2 segundos por domínio. User-Agent identificável.
+- No máximo 1 requisição a cada 2 segundos por domínio. User-Agent identificável. A única exceção é o servidor MT5 do próprio projeto (`MT5_API_URL`), que não é site de terceiro e só atende este painel: pausa própria de 0,5 s entre pedidos (ADR 010, spec 209). Toda fonte de terceiros continua com 2 s.
 - Faça cache de toda resposta; nunca colete a cada visita ao painel. A coleta roda no agendador do web service (`app/agendador.py`) e o site lê do banco.
 - Não colete dados atrás de login ou paywall.
 - Opiniões de terceiros aparecem resumidas e atribuídas, com link para a fonte original, nunca copiadas na íntegra.
@@ -189,7 +189,7 @@ Variáveis de ambiente do produto (as do núcleo estão em `devagent/OPERACAO.md
 | `docs/context/operacao.md` | particularidades operacionais deste produto no Render | antes de mexer em deploy ou coleta |
 | `docs/context/referencias-academicas.md` | artigos científicos sobre preço, volume e microestrutura, incluindo estudos da B3, com a ideia que cada um sugere | no Passo 7 e antes de spec com sinal técnico, volume, pares ou livro |
 | `docs/skills/criar-coletor.md` | procedimento para nova fonte de dados | ao implementar coletor |
-| `docs/decisions/` | ADRs do produto: `004` coleta dentro do web service; `005` consultor (página própria, regras determinísticas, LLM só extrai); `006` persistência do consultor; `007` Postgres como banco único e snapshots por painel; `008` data de referência, congelamento após o fechamento e histórico de 5 pregões; `009` Postgres próprio no lugar do Neon | antes de mudar stack ou arquitetura |
+| `docs/decisions/` | ADRs do produto: `004` coleta dentro do web service; `005` consultor (página própria, regras determinísticas, LLM só extrai); `006` persistência do consultor; `007` Postgres como banco único e snapshots por painel; `008` data de referência, congelamento após o fechamento e histórico de 5 pregões; `009` Postgres próprio no lugar do Neon; `010` pausa própria de 0,5 s para o servidor MT5 do projeto | antes de mudar stack ou arquitetura |
 | `auditoria/README.md` | o que o auditor verifica e o contrato `/api/snapshot` | ao tratar issue `producao-incorreta` e ao publicar painel novo |
 
 Ao criar um arquivo novo em `docs/context/` ou `docs/skills/`, acrescente-o a esta tabela no mesmo PR.

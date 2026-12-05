@@ -1,7 +1,7 @@
 ---
 id: 209
 titulo: O servidor MT5 do projeto com pausa própria entre pedidos
-status: ready
+status: done
 esforco: P
 gaveta: saúde técnica
 aceite: tests/test_aceite_209.py

@@ -19,6 +19,7 @@ def mt5_ligado(monkeypatch):
     monkeypatch.setenv("MT5_API_URL", BASE + "/")
     monkeypatch.setenv("MT5_API_KEY", CHAVE)
     monkeypatch.setattr(utils, "MIN_DELAY", 0.0)
+    monkeypatch.setattr(mt5, "INTERVALO", 0.0)
     yield
 
 
