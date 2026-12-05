@@ -201,7 +201,9 @@ def test_fetch_historico_diario_yfinance_spark_uses_cache():
         assert "PETR4" in symbols_returned
         assert "VALE3.SA" in symbols_returned
 
-        mock_get_cache.assert_called_once_with(["PETR4", "VALE3"], "1mo", "1d")
+        mock_get_cache.assert_called_once_with(
+            ["PETR4", "VALE3"], "1mo", "1d", exigir_cobertura=("close",)
+        )
         mock_fetch.assert_called_once()
         url_called = mock_fetch.call_args[0][0]
         assert "symbols=VALE3.SA" in url_called
@@ -211,6 +213,7 @@ def test_fetch_historico_diario_yfinance_spark_uses_cache():
         for r in results:
             assert "response" not in r
             assert r["indicators"]["quote"][0]["close"]
-        # O spark não grava no cache de séries (janela curta não responde
-        # por janela longa; ver *Correções* do BACKLOG).
-        mock_save_cache.assert_not_called()
+        # O item buscado vai para o cache de séries, sob o símbolo pedido; o
+        # do cache não é regravado. Quem responde pela janela é `serie_cobre`.
+        mock_save_cache.assert_called_once()
+        assert mock_save_cache.call_args[0][:3] == ("VALE3", "1mo", "1d")
