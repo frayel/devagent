@@ -92,6 +92,18 @@ def _semear(db_path: str) -> None:
     db.init_db()
     agora = datetime.now(timezone.utc)
 
+    # Spec 210: uma leitura às 10h05 BRT vira a abertura do pregão no card.
+    brt = timezone(timedelta(hours=-3))
+    abertura = agora.astimezone(brt).replace(hour=10, minute=5, second=0, microsecond=0)
+    db.save_clima_global_data(
+        db.ClimaGlobalData(
+            timestamp=abertura.astimezone(timezone.utc),
+            sp500_pct=0.25,
+            vix_pct=-1.0,
+            status="Neutro",
+            fonte="demonstracao",
+        )
+    )
     db.save_clima_global_data(
         db.ClimaGlobalData(
             timestamp=agora,

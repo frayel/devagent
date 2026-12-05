@@ -81,6 +81,8 @@ Hoje o auditor extrai os números do HTML, o que quebra se o template mudar. A a
 
 Painéis com checagem própria: `apetite_risco`, `armadilha_abertura` e `mare` (escala 0 a 100, faixa coerente com o valor, pesos somando 1, valor igual à média ponderada, histórico de até 21 pregões anterior à coleta).
 
+`clima_global` (spec 052) é `{coletado_em, sp500_pct, vix_pct, status, fonte, abertura}`, com `coletado_em` no formato `dd/mm/aaaa HH:MM:SS BRT` e os percentuais em pontos (`-0.8` é `−0,80%`). `abertura` (spec 210) é `null` ou `{coletado_em, status, sp500_pct, vix_pct}`: a primeira leitura do pregão feita às 10h00 BRT ou depois. Em dia de pregão, a partir das 10h15 BRT, ela não é `null`, o horário fica entre 10:00 e o `coletado_em` do painel, na mesma data, e não muda entre duas leituras do mesmo pregão.
+
 ## Painel novo, checagem nova
 
 Toda spec tem a seção **Invariantes de produção**. Ao publicar um painel, o desenvolvedor acrescenta o painel ao `/api/snapshot`. O auditor LLM ou o desenvolvedor transforma as invariantes em funções `checar_*` em `auditar.py`, com teste em `auditoria/tests/`. Checagens que valem para qualquer site (saúde, página, navegador, vazamento de fixtures) ficam no harness do núcleo.

@@ -79,7 +79,7 @@
 
 {{ card_mare(mare_card, c_mare, is_historical, mare_seletor) }}
 
-{% set clima_metodo = "S&P 500 futuro (ES=F) e VIX (^VIX), variação do último fechamento sobre o anterior. Tomando risco quando o VIX cai mais de 2% e o S&P sobe mais de 0,5%; Defensivo quando o VIX sobe mais de 3% e o S&P cai mais de 0,5%; Neutro no resto. O apetite lá fora e o apetite aqui (card Apetite e rotação) são medidas diferentes e podem divergir." %}
+{% set clima_metodo = "S&P 500 futuro (ES=F) e VIX (^VIX), variação do último fechamento sobre o anterior. Tomando risco quando o VIX cai mais de 2% e o S&P sobe mais de 0,5%; Defensivo quando o VIX sobe mais de 3% e o S&P cai mais de 0,5%; Neutro no resto. O apetite lá fora e o apetite aqui (card Apetite e rotação) são medidas diferentes e podem divergir. Na abertura: a primeira leitura do pregão às 10h ou depois (a B3 abre às 10h); a hora mostrada é a da leitura." %}
 {#- Spec 176: a Maré ocupa duas linhas; abaixo do Ibovespa sobram 8 colunas para Clima Global
     e Apetite e rotação. Sem um deles, o outro ocupa as 8 (como o Motores do Índice faz). -#}
 {% set clima_span = 4 if (apetite_risco or rotacao_capital) else 8 %}
@@ -99,6 +99,24 @@
                 {{ kpi("", "S&P 500 Fut", (variacao(("{:+.2f}%".format(clima_global.sp500_pct).replace('.', ',')) | e, clima_global.sp500_pct)) | safe) }}
                 {{ kpi("", "VIX", (variacao(("{:+.2f}%".format(clima_global.vix_pct).replace('.', ',')) | e, clima_global.vix_pct)) | safe) }}
             </div>
+            {#- Spec 210: o humor lá fora na abertura da B3 contra o de agora. -#}
+            {% if clima_global.abertura %}
+                {% set ab = clima_global.abertura %}
+                {% if ab.status == 'Apetite a Risco' %}
+                    {% set ab_estado, ab_class = 'Tomando risco', 'texto-alta' %}
+                {% elif ab.status == 'Aversão a Risco' %}
+                    {% set ab_estado, ab_class = 'Defensivo', 'texto-baixa' %}
+                {% else %}
+                    {% set ab_estado, ab_class = 'Neutro', 'texto-neutro' %}
+                {% endif %}
+                <p class="sub">
+                {%- if ab_estado == clima_estado -%}
+                    Desde a abertura ({{ ab.hora }}): {{ ab_estado }}, sem virada
+                {%- else -%}
+                    Na abertura ({{ ab.hora }}): <span class="{{ ab_class }}">{{ ab_estado }}</span> · {{ 'no fechamento' if is_historical else 'agora' }} ({{ clima_global.timestamp.strftime('%Hh%M') }}): <span class="{{ clima_class }}">{{ clima_estado }}</span>
+                {%- endif -%}
+                </p>
+            {% endif %}
         </div>
     {% else %}
         {{ estado('sem_registro' if is_historical else 'indisponivel') }}

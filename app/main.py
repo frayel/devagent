@@ -1226,6 +1226,7 @@ def snapshot(
                 "vix_pct": clima_global_data.vix_pct,
                 "status": clima_global_data.status,
                 "fonte": clima_global_data.fonte,
+                "abertura": _clima_abertura_api(clima_global_data.abertura),
             }
         else:
             resp["paineis"]["clima_global"] = None
@@ -1914,6 +1915,42 @@ def _payloads_radares() -> dict[str, Any]:
     }
 
 
+def _clima_abertura_dt(abertura: dict | None) -> datetime | None:
+    """Hora da leitura de abertura do Clima Global, em BRT (spec 210)."""
+    if not isinstance(abertura, dict):
+        return None
+    try:
+        return datetime.fromisoformat(abertura["timestamp"]).astimezone(
+            timezone(timedelta(hours=-3))
+        )
+    except (KeyError, TypeError, ValueError):
+        return None
+
+
+def _clima_abertura_api(abertura: dict | None) -> dict | None:
+    """`paineis.clima_global.abertura` do `/api/snapshot` (spec 210)."""
+    quando = _clima_abertura_dt(abertura)
+    if quando is None or not isinstance(abertura, dict):
+        return None
+    return {
+        "coletado_em": quando.strftime("%d/%m/%Y %H:%M:%S BRT"),
+        "status": abertura.get("status"),
+        "sp500_pct": abertura.get("sp500_pct"),
+        "vix_pct": abertura.get("vix_pct"),
+    }
+
+
+def _clima_abertura_view(dados) -> dict | None:
+    """Leitura de abertura para o card, ou None quando a linha não aparece (spec 210).
+
+    Some sem abertura gravada e quando a abertura é a própria leitura atual.
+    """
+    quando = _clima_abertura_dt(dados.abertura)
+    if quando is None or quando == dados.timestamp:
+        return None
+    return {"hora": quando.strftime("%Hh%M"), "status": dados.abertura.get("status")}
+
+
 def _acao_media_dos_dados(highlights_data: Any, ibov_data: Any) -> dict | None:
     """A ação média contra o Ibovespa (spec 196), com os dados lidos do banco.
 
@@ -1998,6 +2035,7 @@ def index(
                 "vix_pct": clima_global_data.vix_pct,
                 "status": clima_global_data.status,
                 "fonte": clima_global_data.fonte,
+                "abertura": _clima_abertura_view(clima_global_data),
             }
         ibovespa_data = get_ibovespa_view_data(agora)
 

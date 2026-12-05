@@ -1,5 +1,12 @@
 [
   {
+    "data": "2026-12-05",
+    "tipo": "novidade",
+    "texto": "O card Clima Global diz como estava o humor lá fora quando a B3 abriu e se ele virou desde então, por exemplo \"Na abertura (10h05): Neutro · agora (14h20): Defensivo\".",
+    "onde": {"aba": "visao-geral", "aba_nome": "Visão Geral", "painel": "Clima Global"},
+    "spec": "210"
+  },
+  {
     "data": "2026-12-04",
     "tipo": "correcao",
     "texto": "Concentração Setorial volta a aparecer e Anomalias de Spread volta a olhar as ações quando a cotação vem do Yahoo. Desde 03/12 a Concentração sumia da tela e o radar de spread ficava sempre vazio.",

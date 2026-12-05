@@ -22,6 +22,9 @@ Problemas da página de saúde cuja causa está fora do repositório. Cada um tr
 A demora de cerca de 1,2 s para abrir conexão com o Postgres (issue #913) foi aceita pelo dono do produto em 16/11: o `/sistema` só a mostra no detalhe do item *Banco de dados*, sem Atenção.
 
 ## Implementado
+- [Capacidade nova] Spec 210 - O Clima Global diz como estava o humor lá fora na abertura:
+  - `app/database.py`: `ClimaGlobalData.abertura` e `save_clima_global_data`, que guarda a primeira leitura do pregão às 10h BRT ou depois e a copia nas leituras seguintes do mesmo `data_referencia`.
+  - `app/main.py`: `_clima_abertura_view` (linha do card, some quando a abertura é a leitura atual) e `_clima_abertura_api` (`paineis.clima_global.abertura` no `/api/snapshot`); `app/templates/index.html` mostra a linha abaixo dos KPIs. Contrato em `auditoria/README.md`. Aceite em `tests/test_aceite_210.py`.
 - [Saúde técnica] Spec 209 - O servidor MT5 do projeto com pausa própria entre pedidos:
   - `app/collectors/mt5.py`: `INTERVALO = 0.5`, passado por `_baixar_barras` a `_enforce_rate_limit(dominio, intervalo)` (`app/collectors/utils.py`), que usa `MIN_DELAY` (2 s) quando o intervalo é `None`. Yahoo, feeds, GitHub e Render seguem com 2 s. ADR 010 em `docs/decisions/`; `PRODUTO.md` (seção 5) e `docs/context/fontes-de-dados.md` citam a exceção. Aceite em `tests/test_aceite_209.py`.
 - [Correção] Cache de séries do spark (BACKLOG, *Correções*): o spark grava em `series_diarias` e o cache só responde pela janela que cobre (`serie_cobre`, `get_historico_diario(..., exigir_cobertura=...)`). A seção *Correções* fica vazia.
