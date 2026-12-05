@@ -61,6 +61,9 @@ TTL_INTRADIA = 120.0
 PAUSA_APOS_FALHA = 300.0  # servidor fora do ar: não insiste por 5 minutos
 PAUSA_SIMBOLO = 300.0  # símbolo que o terminal não serviu: não insiste por 5 minutos
 TIMEOUT = 10.0
+# Pausa entre pedidos ao servidor MT5. O terminal é do projeto e só atende este
+# painel: os 2 s por domínio (MIN_DELAY) valem para terceiros (ADR 010, spec 209).
+INTERVALO = 0.5
 # Depois da abertura, o terminal tem esta folga para abrir a barra diária do
 # pregão. Passada ela, barra diária de pregão anterior é terminal parado.
 FOLGA_BARRA_DO_DIA = timedelta(minutes=15)
@@ -394,7 +397,7 @@ def _baixar_barras(simbolo: str, timeframe: str, quantidade: int) -> list[dict]:
     if chave:
         headers["X-API-Key"] = chave
 
-    _enforce_rate_limit(_get_domain(url))
+    _enforce_rate_limit(_get_domain(url), INTERVALO)
     try:
         resposta = httpx.get(url, params=params, headers=headers, timeout=TIMEOUT)
     except httpx.RequestError as e:

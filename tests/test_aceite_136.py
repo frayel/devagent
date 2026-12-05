@@ -7,7 +7,7 @@ import respx
 from fastapi.testclient import TestClient
 
 from devagent.aceite import exigir_spec_done
-from app.collectors import ibovespa, utils
+from app.collectors import ibovespa, mt5, utils
 from app.main import app
 from tests.test_mt5 import rota_rates, BASE, CHAVE
 
@@ -25,6 +25,7 @@ def spec_136_done():
 @pytest.fixture(autouse=True)
 def sem_espera(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(utils, "MIN_DELAY", 0.0)
+    monkeypatch.setattr(mt5, "INTERVALO", 0.0)
     monkeypatch.setattr(utils.time, "sleep", lambda s: None)
 
 

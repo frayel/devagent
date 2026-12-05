@@ -72,6 +72,7 @@ def test_criterio_2_mt5_bloco_yahoo(monkeypatch):
     monkeypatch.setenv("MT5_API_URL", "http://mt5.teste:8000/api/v1/")
     monkeypatch.setenv("MT5_API_KEY", "chave-teste")
     monkeypatch.setattr(utils, "MIN_DELAY", 0.0)
+    monkeypatch.setattr(mt5, "INTERVALO", 0.0)
 
     # 250 dias terminando em 2026-10-05
     fim = datetime(2026, 10, 5)

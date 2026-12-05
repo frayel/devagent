@@ -3,7 +3,7 @@ import json
 import httpx
 import respx
 
-from app.collectors import utils
+from app.collectors import mt5, utils
 from app.collectors.concentracao_ordens import calcular, collect_and_save
 from app.database import get_latest_concentracao_ordens_data, init_db
 
@@ -65,6 +65,7 @@ def test_concentracao_ordens_pelo_mt5(monkeypatch):
     init_db()
     monkeypatch.setenv("MT5_API_URL", MT5_BASE)
     monkeypatch.setattr(utils, "MIN_DELAY", 0.0)
+    monkeypatch.setattr(mt5, "INTERVALO", 0.0)
     barras = {
         "PETR4": [_barra(30.0, 1000, 10)],  # ticket 3.000
         "VALE3": [_barra(60.0, 500, 20)],  # ticket 1.500
@@ -97,6 +98,7 @@ def test_concentracao_ordens_ignora_simbolo_sem_volume_real(monkeypatch):
     init_db()
     monkeypatch.setenv("MT5_API_URL", MT5_BASE)
     monkeypatch.setattr(utils, "MIN_DELAY", 0.0)
+    monkeypatch.setattr(mt5, "INTERVALO", 0.0)
 
     def responder(request: httpx.Request) -> httpx.Response:
         if request.url.params["symbol"] == "PETR4":
