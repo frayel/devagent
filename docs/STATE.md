@@ -22,6 +22,7 @@ Problemas da página de saúde cuja causa está fora do repositório. Cada um tr
 A demora de cerca de 1,2 s para abrir conexão com o Postgres (issue #913) foi aceita pelo dono do produto em 16/11: o `/sistema` só a mostra no detalhe do item *Banco de dados*, sem Atenção.
 
 ## Implementado
+- [Correção] Cache de séries do spark (BACKLOG, *Correções*): o spark grava em `series_diarias` e o cache só responde pela janela que cobre (`serie_cobre`, `get_historico_diario(..., exigir_cobertura=...)`). A seção *Correções* fica vazia.
 - [Correção] Spark plano do Yahoo nos coletores que leem o `meta` (BACKLOG, *Correções*):
   - `app/collectors/utils.py`: `valor_do_dia(item, chave_meta, campo)` tira o valor do `meta` ou, sem ele, da última barra da série.
   - `concentracao_setorial` (volume) e `radar_anomalias_spread` (máxima e mínima) leem por `itens_do_spark` e completam pelo `chart` o papel sem o campo no `meta`; `concentracao_ordens` lê por `itens_do_spark` e só conta negócios do MetaTrader 5. Nenhum coletor lê mais `spark.result` direto. Testes em `tests/test_spark_plano_meta.py`.
