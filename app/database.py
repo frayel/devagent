@@ -2,7 +2,7 @@ import sqlite3
 import json
 from dataclasses import dataclass, fields
 import os
-from datetime import date, datetime, timezone
+from datetime import date, datetime, time, timezone
 from app.calendario import BRT
 
 DB_PATH = os.environ.get("DATABASE_PATH", "data.db")
@@ -1236,12 +1236,33 @@ class ClimaGlobalData:
     vix_pct: float
     status: str
     fonte: str = "yfinance"
+    abertura: dict | None = None
+
+
+# Spec 210: a B3 abre às 10h BRT; a primeira leitura a partir daí é a abertura.
+CLIMA_HORA_ABERTURA = time(10, 0)
 
 
 def save_clima_global_data(data: ClimaGlobalData) -> None:
-    from app.banco import gravar_snapshot
+    """Grava a leitura do pregão, guardando a primeira das 10h em diante (spec 210).
 
-    hoje = data.timestamp.astimezone(BRT).date()
+    A `abertura` já gravada no mesmo `data_referencia` é copiada e nunca
+    sobrescrita. A data lida é a mesma que o `gravar_snapshot` vai usar.
+    """
+    from app.banco import _data_referencia_snapshot, gravar_snapshot, ler_snapshot
+
+    local = data.timestamp.astimezone(BRT)
+    hoje = _data_referencia_snapshot.get() or local.date()
+    anterior = ler_snapshot("clima_global", hoje)
+    abertura = anterior.get("abertura") if isinstance(anterior, dict) else None
+    if not abertura and local.date() == hoje and local.time() >= CLIMA_HORA_ABERTURA:
+        abertura = {
+            "timestamp": data.timestamp.isoformat(),
+            "sp500_pct": data.sp500_pct,
+            "vix_pct": data.vix_pct,
+            "status": data.status,
+        }
+    data.abertura = abertura or None
     payload = data.__dict__.copy()
     payload["timestamp"] = payload["timestamp"].isoformat()
     gravar_snapshot("clima_global", hoje, "ao_vivo", data.fonte, payload)

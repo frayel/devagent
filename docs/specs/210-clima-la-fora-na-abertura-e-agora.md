@@ -1,7 +1,7 @@
 ---
 id: 210
 titulo: O Clima Global diz como estava o humor lá fora na abertura
-status: ready
+status: done
 revisada: 2026-12-03
 esforco: P
 gaveta: capacidade nova
