@@ -97,7 +97,10 @@ def test_um_nome_aparece_uma_vez_com_as_duas_colunas(inflexao):
     inflexao([{"ticker": "XXXX3", "retorno_acumulado": -8.0, "variacao_hoje": 3.0}])
     html = _html()
     assert "Inflexão de Tendência" not in html
-    assert html.count("XXXX3") == 1
+    # O resumo de Só Sinais (spec 212) repete o ticker dentro do mesmo card.
+    sem_resumo = re.sub(r'<p class="resumo-sinais">.*?</p>', "", html, flags=re.S)
+    assert sem_resumo.count("XXXX3") == 1
+    assert html.count('<p class="resumo-sinais">XXXX3</p>') == 1
     card = _card(html)
     assert "XXXX3" in card
     assert "-8,00%" in card

@@ -273,6 +273,14 @@ footer p { margin: var(--e2) 0 0; }
 }
 
 /* Modo Só Sinais */
+.resumo-sinais { display: none; }
+
+body.modo-so-sinais .resumo-sinais {
+    display: block;
+    color: var(--texto);
+    font-weight: 600;
+}
+
 body.modo-so-sinais .grafico,
 body.modo-so-sinais .grafico-legenda,
 body.modo-so-sinais table,

@@ -1,7 +1,7 @@
 ---
 id: 212
 titulo: Em Só Sinais, o card de tabela diz quais ações estão nele
-status: ready
+status: done
 esforco: P
 gaveta: experiência
 aceite: tests/test_aceite_212.py
