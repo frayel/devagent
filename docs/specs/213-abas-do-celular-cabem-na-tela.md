@@ -2,6 +2,7 @@
 id: 213
 titulo: No celular, a barra de abas mostra todas as abas sem rolar
 status: ready
+revisada: 2026-12-06
 esforco: P
 gaveta: experiência
 aceite: tests/test_aceite_213.py
@@ -51,7 +52,7 @@ Em `tests/test_aceite_213.py`, com `exigir_spec_done("213")`. Os testes de naveg
 - [ ] Em 360 e 390 px: `#abas-navegacao` tem `scrollWidth <= clientWidth` e `document.documentElement.scrollWidth` igual à largura da janela.
 - [ ] Em 360 e 390 px: para cada um dos seis `.aba-btn`, `getBoundingClientRect().left >= 0` e `right <=` largura da janela.
 - [ ] Em 360 e 390 px: o `top` de Só Sinais e de Compacto é maior ou igual ao maior `bottom` dos quatro botões com `data-aba` de conteúdo (`visao-geral`, `sentimento-risco`, `rankings`, `alertas`), e Só Sinais e Compacto têm o mesmo `top`.
-- [ ] Em 360 e 390 px: nenhum `.aba-btn` tem altura maior que 1,5 vez a altura do botão "Visão Geral" (nenhum rótulo em três linhas; hoje "Rankings & Destaques" tem 63 px contra 48).
+- [ ] Em 360 e 390 px: nenhum `.aba-btn` tem altura maior que 1,5 vez a altura do botão "Visão Geral" (nenhum rótulo em três linhas). Conta: depois da mudança "Visão Geral" mede 33 px (uma linha), o teto é 1,5 × 33 = 49,5 px; um rótulo em duas linhas (cerca de 48 px) ainda passa, e "Rankings & Destaques" em três linhas (63 px, como hoje) reprova.
 - [ ] Em 768 e 1440 px: os seis botões têm o mesmo `top` (uma linha) e o `right` de Compacto fica a até 1 px do `right` da barra (modos encostados à direita, como hoje).
 - [ ] Em 390 px, um clique em Só Sinais ativa o modo (`body` ganha `modo-so-sinais`) e um clique em Compacto alterna a densidade, sem rolar a barra antes; nenhum erro de página nem violação de CSP no console.
 - [ ] `tests/test_aceite_156.py`, `tests/test_aceite_203.py`, `tests/test_aceite_207.py` e `tests/test_classes_com_estilo.py` passam sem alteração.
