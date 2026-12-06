@@ -22,6 +22,8 @@ Problemas da página de saúde cuja causa está fora do repositório. Cada um tr
 A demora de cerca de 1,2 s para abrir conexão com o Postgres (issue #913) foi aceita pelo dono do produto em 16/11: o `/sistema` só a mostra no detalhe do item *Banco de dados*, sem Atenção.
 
 ## Implementado
+- [Experiência] Spec 212 - Em Só Sinais, o card de tabela diz quais ações estão nele:
+  - `app/templates/componentes.html`: `tabela_ativos` emite, depois do `</table>`, `<p class="resumo-sinais">` com até 3 tickers distintos (primeira célula `tk` de cada linha, na ordem das linhas) separados por " · " e "e mais N" para o resto; sem ticker, sem parágrafo. `app/static/tema.css`: `.resumo-sinais` escondido fora de Só Sinais e visível em `body.modo-so-sinais`. Aceite em `tests/test_aceite_212.py` (macro e Chromium headless).
 - [Capacidade nova] Spec 211 - O /sistema acusa quando o Yahoo responde o spark num formato que o sistema não lê:
   - `app/collectors/utils.py`: `itens_do_spark(data, resposta=None)` classifica a resposta do Yahoo (`classificar_spark`: lido, vazio ou não lido) e anota no `registro_fontes` a forma que chegou (`forma_da_resposta`, só chaves, cortadas e mascaradas); a resposta com `X-Fonte` (MetaTrader 5) é ignorada. Todos os chamadores em `app/collectors/` passam a resposta.
   - `app/collectors/registro_fontes.py`: `nao_lidos_seguidos`, `primeiro_nao_lido`, `ultimo_nao_lido`, `forma_nao_lida`, `lido`/`nao_lido` e o relógio `_agora()`. `app/services/sistema.py`: o item *Yahoo Finance* fica em Atenção com 1 ou 2 respostas não lidas seguidas e em Problema com 3, com a forma no detalhe. Aceite em `tests/test_aceite_211.py`.

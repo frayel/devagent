@@ -66,6 +66,15 @@
     {% endfor %}
   </tbody>
 </table>
+{#- Spec 212: em Só Sinais a tabela some; o resumo diz quais ações o radar aponta. -#}
+{%- set tickers = [] -%}
+{%- for linha in linhas -%}
+  {%- set celulas_tk = linha | selectattr('tk') | list -%}
+  {%- if celulas_tk and celulas_tk[0].conteudo not in tickers -%}
+    {%- set _ = tickers.append(celulas_tk[0].conteudo) -%}
+  {%- endif -%}
+{%- endfor %}
+{% if tickers %}<p class="resumo-sinais">{{ tickers[:3] | join(' · ') }}{% if tickers | length > 3 %} e mais {{ tickers | length - 3 }}{% endif %}</p>{% endif %}
 {% endmacro %}
 
 {% macro medidor(pct, rotulo, numero=True) %}

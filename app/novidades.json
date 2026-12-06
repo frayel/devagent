@@ -1,5 +1,12 @@
 [
   {
+    "data": "2026-12-06",
+    "tipo": "melhoria",
+    "texto": "Na aba Só Sinais, cada radar agora mostra as ações que está apontando, em vez de só o título.",
+    "onde": {"aba": "sinais", "aba_nome": "Só Sinais"},
+    "spec": "212"
+  },
+  {
     "data": "2026-12-05",
     "tipo": "novidade",
     "texto": "A página Sistema avisa quando o Yahoo Finance responde as cotações num formato que o painel não entende, com o horário e o formato que chegou, em vez de deixar os radares vazios sem explicação.",
