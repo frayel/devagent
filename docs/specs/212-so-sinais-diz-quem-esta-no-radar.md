@@ -5,6 +5,7 @@ status: ready
 esforco: P
 gaveta: experiência
 aceite: tests/test_aceite_212.py
+revisada: 2026-12-06
 origem: Só Sinais sem cards de cabeçalho vazio
 ---
 
